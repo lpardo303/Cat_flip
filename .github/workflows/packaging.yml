@@ -506,8 +506,11 @@ jobs:
     # Los borradores solo los ve quien tiene permiso de escritura: con
     # `contents: read` la API omitía la release en borrador del listado y el
     # `gh release download` del tag v1.6.2 murió con «release not found».
+    # `attestations: read` hace falta para `gh attestation verify`: sin él la
+    # API de atestaciones respondía 404 en el mismo tag.
     permissions:
       contents: write
+      attestations: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -580,7 +583,9 @@ jobs:
             echo "→ atestación no exigida: releases anteriores a 1.6.2"
             exit 0
           fi
-          for f in release/*.AppImage release/*.flatpak release/*.exe; do
+          # `*.flatpak` también coge SHA256SUMS.flatpak, que no es un paquete
+          # atestiguado: la API de atestaciones respondía 404 sobre él.
+          for f in release/*.AppImage release/CatFlip-*.flatpak release/*.exe; do
             echo "→ $f"
             gh attestation verify "$f" \
               --repo "$GITHUB_REPOSITORY" \
@@ -641,9 +646,12 @@ jobs:
             requirements-dev.txt
 
       - name: Install dependencies
+        # requirements-dev trae PyInstaller: el smoke audita el onefile con
+        # `PyInstaller.archive.readers` y sin él falla en este job (el de build
+        # ya lo instala).
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          pip install -r requirements.txt -r requirements-dev.txt
 
       - name: Descarga el .exe publicado
         env:
