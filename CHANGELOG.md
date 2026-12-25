@@ -9,6 +9,20 @@ siguiente corte.
 
 ## [Sin publicar]
 
+### Cambiado
+
+- **Rendimiento (Fase 0 del plan Rust):** tres puntos lentos medidos en la
+  Fase 0 se optimizan en Python puro, sin cambiar el comportamiento:
+  - **Carga JSON plana:** deja de pasar por `pd.json_normalize` (camino
+    lento); los registros sin objetos anidados se montan con `pd.DataFrame`.
+    Los JSON anidados conservan el aplanado clásico (`Contacto.Ciudad`).
+  - **Exportación XLSX:** el `.xlsx` se escribe como OOXML directo
+    (inlineStr, números y fechas como serial con formato) en vez de
+    `openpyxl` celda a celda; mismo contenido y legible por calamine,
+    openpyxl y Excel. También lo usa el CLI (`--output .xlsx`).
+  - **Exportación SQL:** los literales se generan por columna según su
+    dtype en vez de celda a celda; el script DDL + INSERT es idéntico.
+
 ## [1.6.2] — 2026-12-25
 
 ### Añadido
