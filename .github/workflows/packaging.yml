@@ -503,6 +503,11 @@ jobs:
     needs: [release]
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # Los borradores solo los ve quien tiene permiso de escritura: con
+    # `contents: read` la API omitía la release en borrador del listado y el
+    # `gh release download` del tag v1.6.2 murió con «release not found».
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -616,6 +621,9 @@ jobs:
     needs: [release]
     runs-on: windows-latest
     timeout-minutes: 25
+    # Mismo motivo que en `verificar-release`: sin escritura no ve el borrador.
+    permissions:
+      contents: write
     defaults:
       run:
         shell: bash
