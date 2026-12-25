@@ -135,10 +135,8 @@ jobs:
 
   axe:
     runs-on: ubuntu-latest
-    # Licencia premium para que el gate cubra también las 2 paletas
-    # premium (Aurora y Solar) → 15 corridas en total
-    env:
-      CATFLIP_PREMIUM_KEY: ci
+    # Sin licencia ni gating: el gate cubre también las paletas Aurora y
+    # Solar → 15 corridas en total
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 

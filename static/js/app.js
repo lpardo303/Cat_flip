@@ -1,6 +1,6 @@
 // Cat_flip — tema, paneles colapsables, init, listeners globales
 // ── CATÁLOGO DE ÉNFASIS (ortogonal al tema) ──────────────────────────────────
-// Un solo catálogo para claro, oscuro, Sistema y los temas premium: el
+// Un solo catálogo para claro, oscuro, Sistema y los temas extra: el
 // usuario elige un color de énfasis y de él se derivan variables por
 // CONTRASTE WCAG real (no el umbral de luminancia percibida del prototipo,
 // que ponía texto blanco sobre naranja = 3.2:1 y suspendería axe):
@@ -155,17 +155,16 @@ function syncAccentMenu() {
   if (custom && normalizeHex(custom.value) !== activeAccent) custom.value = activeAccent;
 }
 
-// ── TEMA (light | dark | auto | temas premium Open Core) ─────────────────────────────────────────────────────────
+// ── TEMA (light | dark | auto | temas del servidor: Aurora, Solar) ──────
 // 'light' y 'dark' son elección manual persistida; 'auto' (por defecto y
 // resultado de no tener clave guardada) sigue `prefers-color-scheme` con
-// re-aplicación en vivo. Los ids premium ('aurora', 'solar', …) llegan de
-// /premium/status — solo existen con licencia y el CSS se inyecta desde
-// /premium/themes/<id>.css.
+// re-aplicación en vivo. Los ids de los temas extra ('aurora', 'solar', …)
+// llegan de /themes y el CSS se inyecta desde /themes/<id>.css; son libres
+// para todo el mundo, sin licencia.
 // El botón NO cicla: abre el panel #theme-menu, donde cada opción lleva una
 // vista previa real del tema (swatch con los tokens de esa paleta) y se
-// agrupa en Claro / Oscuro / Sistema. La familia de cada tema premium
-// (campo `mode`) la manda el servidor en /premium/status, nunca la adivina
-// el front; sin licencia solo existen Claro, Oscuro y Sistema.
+// agrupa en Claro / Oscuro / Sistema. La familia de cada tema extra
+// (campo `mode`) la manda el servidor en /themes, nunca la adivina el front.
 const THEME_SHORT = { light: 'Claro', dark: 'Oscuro', auto: 'Auto' };
 const THEME_NAME  = { light: 'Claro', dark: 'Oscuro', auto: 'Automático' };
 const THEME_GROUPS = [
@@ -175,24 +174,24 @@ const THEME_GROUPS = [
 ];
 let themeMode = 'auto';
 let themeMenuOpen = false;
-let premiumThemes = [];   // [{id, name, mode}] del servidor — vacío sin licencia
+let extraThemes = [];   // [{id, name, mode}] de /themes (Aurora, Solar)
 const schemeMQ = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 
-function premiumThemeById(id) {
-  return premiumThemes.find(t => t.id === id) || null;
+function extraThemeById(id) {
+  return extraThemes.find(t => t.id === id) || null;
 }
 
 function themeOrder() {
-  return ['light', 'dark', 'auto'].concat(premiumThemes.map(t => t.id));
+  return ['light', 'dark', 'auto'].concat(extraThemes.map(t => t.id));
 }
 
-// Grupos del panel: el core siempre, los premium según `mode` del servidor.
+// Grupos del panel: el núcleo siempre, los temas extra según `mode` del servidor.
 function themeGroups() {
   const groups = THEME_GROUPS.map(g => ({ key: g.key, title: g.title, items: [] }));
   groups[0].items.push({ id: 'light', name: THEME_NAME.light });
   groups[1].items.push({ id: 'dark',  name: THEME_NAME.dark });
   groups[2].items.push({ id: 'auto',  name: THEME_NAME.auto });
-  premiumThemes.forEach(t => {
+  extraThemes.forEach(t => {
     const g = groups.find(x => x.key === (t.mode === 'dark' ? 'dark' : 'light'));
     if (g) g.items.push({ id: t.id, name: t.name });
   });
@@ -215,16 +214,16 @@ function swatchThemeAttr(id) {
 }
 
 function themeDisplayName(mode) {
-  const p = premiumThemeById(mode);
+  const p = extraThemeById(mode);
   return p ? p.name : (THEME_NAME[mode] || THEME_NAME.auto);
 }
 
-function ensurePremiumCss(id) {
-  const href = '/premium/themes/' + encodeURIComponent(id) + '.css';
-  let link = document.getElementById('premium-theme-css');
+function ensureThemeCss(id) {
+  const href = '/themes/' + encodeURIComponent(id) + '.css';
+  let link = document.getElementById('extra-theme-css');
   if (!link) {
     link = document.createElement('link');
-    link.id = 'premium-theme-css';
+    link.id = 'extra-theme-css';
     link.rel = 'stylesheet';
     document.head.appendChild(link);
   }
@@ -233,12 +232,12 @@ function ensurePremiumCss(id) {
 
 function applyTheme() {
   const html = document.documentElement;
-  const premium = premiumThemeById(themeMode);
+  const extra = extraThemeById(themeMode);
   const dark = themeMode === 'dark' || (themeMode === 'auto' && !!(schemeMQ && schemeMQ.matches));
   html.setAttribute('data-theme-mode', themeMode);
-  if (premium) {
-    ensurePremiumCss(premium.id);       // paleta fija, ignora el sistema
-    html.setAttribute('data-theme', premium.id);
+  if (extra) {
+    ensureThemeCss(extra.id);       // paleta fija, ignora el sistema
+    html.setAttribute('data-theme', extra.id);
   } else if (dark) {
     html.setAttribute('data-theme', 'dark');
   } else {
@@ -259,8 +258,8 @@ function applyTheme() {
 (function initTheme() {
   let saved = null;
   try { saved = localStorage.getItem('catflip-theme'); } catch (e) {}
-  // Se respeta cualquier valor guardado (los ids premium se confirman
-  // contra /premium/status justo después); sin clave → 'auto'.
+  // Se respeta cualquier valor guardado (los ids extra se confirman
+  // contra /themes justo después); sin clave → 'auto'.
   themeMode = saved || 'auto';
   applyTheme();
 })();
@@ -274,27 +273,27 @@ function applyTheme() {
   applyAccent();
 })();
 
-// Licencia premium (Open Core): confirma/corrige el modo guardado y
-// amplía el panel con los temas del manifiesto del servidor.
-// Un id premium guardado sin licencia degrada a 'auto' aquí mismo.
-async function initPremiumThemes() {
+// Temas y conectores del servidor: confirma/corrige el modo guardado y
+// amplía el panel con los temas del manifiesto (Aurora, Solar).
+// Un id guardado que ya no exista degrada a 'auto' aquí mismo.
+async function initThemes() {
   let connectors = [];
   try {
-    const res = await fetch('/premium/status');
+    const res = await fetch('/themes');
     const data = await res.json();
-    premiumThemes = (data.licensed && Array.isArray(data.themes)) ? data.themes : [];
+    extraThemes = Array.isArray(data.themes) ? data.themes : [];
     connectors = Array.isArray(data.connectors) ? data.connectors : [];
-  } catch (e) { premiumThemes = []; }
-  // Conectores reales: la sección «Destino real» solo existe con licencia
-  // (el servidor además devuelve 404 en /connectors/* sin ella).
+  } catch (e) { extraThemes = []; }
+  // Conectores reales: la sección «Destino real» se muestra siempre que el
+  // servidor anuncie al menos uno.
   const pgSection = document.getElementById('pg-section');
   if (pgSection) pgSection.hidden = connectors.length === 0;
   if (themeOrder().indexOf(themeMode) === -1) themeMode = 'auto';
-  preloadPremiumCss();   // solo con licencia: la lista viene vacía sin ella
+  preloadThemeCss();
   buildThemeMenu();
   applyTheme();
 }
-initPremiumThemes();
+initThemes();
 
 // Aviso de versión nueva: el servidor compara la última release de
 // GitHub con package.json y solo pinta el toast si hay algo más nuevo
@@ -366,14 +365,14 @@ function setThemeMode(id) {
 // ── PANEL DE TEMA (lista con vista previa, agrupada Claro/Oscuro/Sistema) ─
 // El panel es estático en el HTML (#theme-menu); aquí se construye su
 // contenido y se gestiona apertura, teclado y foco.
-function preloadPremiumCss() {
-  premiumThemes.forEach(t => {
-    const id = 'premium-preview-css-' + t.id;
+function preloadThemeCss() {
+  extraThemes.forEach(t => {
+    const id = 'extra-preview-css-' + t.id;
     if (document.getElementById(id)) return;
     const link = document.createElement('link');
     link.id = id;
     link.rel = 'stylesheet';
-    link.href = '/premium/themes/' + encodeURIComponent(t.id) + '.css';
+    link.href = '/themes/' + encodeURIComponent(t.id) + '.css';
     document.head.appendChild(link);
   });
 }
@@ -852,7 +851,7 @@ function icon(name) {
 document.addEventListener('DOMContentLoaded', () => {
   applyPanelClasses();
   updateColVisBadge();
-  buildThemeMenu();   // núcleo (Claro/Oscuro/Sistema) antes de /premium/status
+  buildThemeMenu();   // núcleo (Claro/Oscuro/Sistema) antes de /themes
 });
 
 // ── PANELES COLAPSABLES (F2.3) ──────────────────────────────────────────

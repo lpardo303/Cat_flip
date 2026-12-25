@@ -1,7 +1,7 @@
-/* Cat_flip Premium — tema «Solar» (paleta ámbar cálida, Open Core).
+/* Cat_flip — tema «Solar» (paleta ámbar cálida).
    Define el set COMPLETO de tokens bajo [data-theme="solar"]: el botón
    de tema lo aplica como paleta fija (independiente del sistema) y el
-   fichero se sirve desde /premium/themes/solar.css SOLO con licencia. */
+   fichero se sirve desde /themes/solar.css, libre para todos. */
 [data-theme="solar"] {
   color-scheme: light; /* widgets nativos → tema claro */
 

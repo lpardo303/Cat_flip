@@ -9,6 +9,29 @@ siguiente corte.
 
 ## [Sin publicar]
 
+### Añadido
+
+- **Blindaje del servidor local:** las rutas exigen `Host` local
+  (`localhost` / `127.0.0.1` / `::1`), `Origin` del mismo servidor cuando
+  viene y un token por arranque en `X-Catflip-Token` que el índice inyecta en
+  la página y el front añade a todos sus `fetch`. La raíz y los estáticos no
+  piden token. Se puede fijar con `CATFLIP_TOKEN` (tests y smoke).
+- **Límite de subida:** 200 MB por defecto (`CATFLIP_MAX_UPLOAD_MB`); al
+  superarlo responde 413 con un mensaje claro en vez de una página HTML.
+- **Validación de entradas:** el cuerpo JSON debe ser un objeto en las rutas
+  que lo leen, `operation`/`params` se validan y los nombres de descarga se
+  sanean en `/export`, `/export_script`, `/export_recipe` y `/recipe_export`.
+
+### Eliminado
+
+- **Licencia premium (Open Core):** Cat_flip es libre para todo el mundo. Los
+  temas **Aurora** y **Solar** (`themes/`, antes `premium/`) y los conectores
+  reales de **Postgres, S3 y BigQuery** ya no tienen gating: `/themes` los
+  anuncia siempre y `/connectors/*` responde aunque no haya clave. Se eliminan
+  `CATFLIP_PREMIUM_KEY`, `premium.key`, `LICENSE-PREMIUM.txt` y el badge
+  `PREMIUM`. Los ingresos, si los hay, son por donaciones
+  ([Ko-fi](https://ko-fi.com/lpardo303) / [GitHub Sponsors](https://github.com/sponsors/lpardo303)).
+
 ### Solucionado
 
 - **La columna «Archivo de origen» ya no se trata como dato.** Un archivo

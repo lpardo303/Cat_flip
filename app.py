@@ -11,17 +11,16 @@ import time
 import urllib.error
 import urllib.request
 from urllib.parse import urlsplit
-from functools import wraps
 
 # Formatos de entrada: única fuente de verdad (la usan también cli.py y la
 # plantilla, que recibe este módulo como contexto Jinja).
 import formats
 
-# Open Core: gating de features premium (la licencia decide qué sirve
-# /premium/status y /premium/themes/<id>.css — sin ella, 404/lista vacía)
-import premium as premium_pkg
+# Temas visuales (Aurora y Solar), libres para todos: /themes y
+# /themes/<id>.css, sin licencia ni gating
+import themes as themes_pkg
 
-# Conectores reales (Open Core): lógica pura + driver opcional
+# Conectores reales: lógica pura + driver opcional
 # (psycopg / boto3 / google-cloud-bigquery)
 from connectors import (
     ConnectorError,
@@ -1852,33 +1851,28 @@ def benchmark():
     })
 
 
-# ── OPEN CORE / PREMIUM ───────────────────────────────────────────────
-@app.route("/premium/status", methods=["GET"])
-def premium_status():
-    """Licencia premium, manifiesto de temas y conectores disponibles
-    (Open Core).
+# ── TEMAS Y CONECTORES (libres para todos) ────────────────────────────
+@app.route("/themes", methods=["GET"])
+def themes_status():
+    """Manifiesto de temas (Aurora y Solar) y conectores disponibles.
 
-    Sin licencia devuelve listas vacías: el front no puede ni conocer los
-    ids de los temas ni saber qué conectores existen (Postgres, S3), y el CSS
-    se niega aparte en /premium/themes/<id>.css. SOLO LEE.
+    Sin licencia ni gating: todo lo que anuncia esta ruta está disponible
+    para cualquier instalación. SOLO LEE.
     """
-    if premium_pkg.is_licensed():
-        return jsonify({
-            "licensed": True,
-            "themes": premium_pkg.theme_manifest(),
-            "connectors": ["postgres", "s3", "bigquery"],
-        })
-    return jsonify({"licensed": False, "themes": [], "connectors": []})
+    return jsonify({
+        "themes": themes_pkg.theme_manifest(),
+        "connectors": ["postgres", "s3", "bigquery"],
+    })
 
 
-@app.route("/premium/themes/<theme_id>.css", methods=["GET"])
-def premium_theme_css(theme_id):
-    """CSS de un tema premium — 404 sin licencia o con id desconocido.
+@app.route("/themes/<theme_id>.css", methods=["GET"])
+def theme_css(theme_id):
+    """CSS de un tema — 404 si el id no está en el manifiesto.
 
-    `premium.theme_css` valida el id contra el manifiesto antes de leer
+    `themes.theme_css` valida el id contra el manifiesto antes de leer
     el fichero (la ruta sale del manifiesto, nunca del usuario).
     """
-    css = premium_pkg.theme_css(theme_id)
+    css = themes_pkg.theme_css(theme_id)
     if css is None:
         return jsonify({"error": "No encontrado."}), 404
     return css, 200, {"Content-Type": "text/css; charset=utf-8"}
@@ -2006,25 +2000,13 @@ def version_check():
     })
 
 
-# ── CONECTORES REALES (Open Core) ───────────────────────────────
-# Gating: sin licencia la ruta no existe (404), igual que el CSS premium.
+# ── CONECTORES REALES (libres para todos) ───────────────────────
+# Sin gating: las rutas existen siempre; si falta el driver opcional, el
+# conector responde con el error accionable que explica cómo instalarlo.
 # La lógica pura (validación, quoting de identificadores, dtypes y driver
 # opcional) vive en `connectors.py`; aquí solo se monta la respuesta.
 
-def premium_required(view):
-    """Decorador de gating: exige `premium.is_licensed()` o devuelve 404."""
-    @wraps(view)
-    def wrapper(*args, **kwargs):
-        if not premium_pkg.is_licensed():
-            return jsonify({
-                "error": "Conector premium: esta instalación no tiene licencia."
-            }), 404
-        return view(*args, **kwargs)
-    return wrapper
-
-
 @app.route("/connectors/postgres/test", methods=["POST"])
-@premium_required
 def connectors_postgres_test():
     """Prueba de conexión (`SELECT version()`) — no toca el dataset."""
     data, error = _json_objeto(permitir_vacio=True)
@@ -2037,7 +2019,6 @@ def connectors_postgres_test():
 
 
 @app.route("/connectors/postgres/export", methods=["POST"])
-@premium_required
 def connectors_postgres_export():
     """Escribe `current_df` (el dataset completo, no el preview) en la tabla."""
     if current_df is None:
@@ -2063,7 +2044,6 @@ def connectors_postgres_export():
 
 
 @app.route("/connectors/s3/test", methods=["POST"])
-@premium_required
 def connectors_s3_test():
     """Prueba de acceso (`head_bucket`) — no toca el dataset."""
     data, error = _json_objeto(permitir_vacio=True)
@@ -2076,7 +2056,6 @@ def connectors_s3_test():
 
 
 @app.route("/connectors/s3/export", methods=["POST"])
-@premium_required
 def connectors_s3_export():
     """Sube `current_df` (el dataset completo) como CSV al objeto del bucket."""
     if current_df is None:
@@ -2095,7 +2074,6 @@ def connectors_s3_export():
 
 
 @app.route("/connectors/bigquery/test", methods=["POST"])
-@premium_required
 def connectors_bigquery_test():
     """Prueba de conexión (`SELECT 1`) — no toca el dataset."""
     data, error = _json_objeto(permitir_vacio=True)
@@ -2108,7 +2086,6 @@ def connectors_bigquery_test():
 
 
 @app.route("/connectors/bigquery/export", methods=["POST"])
-@premium_required
 def connectors_bigquery_export():
     """Carga `current_df` (el dataset completo) en `<dataset>.<tabla>`."""
     if current_df is None:

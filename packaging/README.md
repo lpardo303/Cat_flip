@@ -200,7 +200,7 @@ aparecer, hay que reactivarlo en la pestaña Actions.
   Flatpak y `.exe` (delega en `scripts/smoke_lecturas.py` y
   `scripts/smoke_version_check.sh`): arranca el artefacto real, lee los
   fixtures versionados —CSV/TSV/XLSX/XLS/XLSB/ODS/Parquet/JSON—, comprueba
-  `/get_sheets`, `/premium/status` y `/version/check`. Antes cada job tenía su
+  `/get_sheets`, `/themes` y `/version/check`. Antes cada job tenía su
   copia del smoke y solo el `.exe` comprobaba lecturas; el AppImage y el
   Flatpak se conformaban con que `/` respondiera.
 - **El smoke mira el peso y lo que viaja dentro** (`scripts/auditar_bundle.py`,
@@ -215,21 +215,17 @@ aparecer, hay que reactivarlo en la pestaña Actions.
   grupos (`_internal/pyarrow`, `.so` de arrow, `numpy.libs`…) para que el
   tamaño quede justificado. Si el crecimiento es legítimo, se sube
   `PRESUPUESTO` en el mismo commit que lo explica. Los `.spec` filtran `tests`,
-  `__pycache__`, `*.pyc` y `premium.key` de los `datas`: el primero que
+  `__pycache__` y `*.pyc` de los `datas`: el primero que
   apareció fue `pyarrow/tests/`, que PyInstaller arrastraba por ser datos del
   paquete.
 - **Peso relativo**: `verificar-release` compara cada paquete con el de la
   release publicada anterior (`scripts/comparar_tamanos.py`, umbral 15 %,
   `CRECIMIENTO_PCT` para ajustarlo) y falla si alguno crece de más: el tope
   absoluto deja engordar mientras quepa, este dice cuánto ha engordado.
-- **El smoke arranca el bundle con una licencia premium de prueba**
-  (`CATFLIP_PREMIUM_KEY=smoke`, misma idea que el job `axe` con `ci`). Sin
-  licencia `/premium/status` sale vacío y los ficheros de `premium/themes` no
-  se tocan nunca, así que un `datas` olvidado en el `.spec` solo rompía a quien
-  paga. Con `--exigir-premium`, `scripts/smoke_lecturas.py` exige
-  `licensed: true`, que el manifiesto liste los temas esperados
-  (`premium.THEMES`) y que cada `/premium/themes/<id>.css` responda `text/css`
-  con contenido; un `datas` ausente da 404 y corta el smoke en PR y en tag.
+- **El smoke valida los temas siempre**: `scripts/smoke_lecturas.py` pide
+  `/themes`, exige el manifiesto esperado (`themes.THEMES`: Aurora y Solar) y
+  que cada `/themes/<id>.css` responda `text/css` con contenido; un `datas`
+  ausente de `themes/` en el `.spec` da 404 y corta el smoke en PR y en tag.
 - **appimage** / **flatpak**: pip, `build.sh` con `SKIP_SIGN=1` (AppImage) o
   con la firma ostree interna (Flatpak, que `flatpak install` exige), smoke,
   firma detached y verificación. El job de flatpak instala `flatpak-builder`
@@ -523,4 +519,4 @@ silenciosos.
   sí se publica sola).
 - El `.exe` de Windows se **construye y firma en la CI** (no hay build
   local posible fuera de un host Windows); el auto-update sigue en el
-  roadmap Open Core (`premium/README.md`).
+  roadmap.

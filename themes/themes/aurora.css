@@ -1,7 +1,7 @@
-/* Cat_flip Premium — tema «Aurora» (paleta violeta, Open Core).
+/* Cat_flip — tema «Aurora» (paleta violeta).
    Define el set COMPLETO de tokens bajo [data-theme="aurora"]: el botón
    de tema lo aplica como paleta fija (independiente del sistema) y el
-   fichero se sirve desde /premium/themes/aurora.css SOLO con licencia. */
+   fichero se sirve desde /themes/aurora.css, libre para todos. */
 [data-theme="aurora"] {
   color-scheme: light; /* widgets nativos → tema claro */
 
