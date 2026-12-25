@@ -1377,13 +1377,13 @@ const CONNECTORS = {
       { id: 'wh-format', label: 'Formato del cuerpo', type: 'select', options: ['JSON Records', 'CSV'] },
     ],
   },
-  // Conector REAL (premium): `real` cambia el modal a modo conexión — badge,
+  // Conector REAL: `real` cambia el modal a modo conexión — badge,
   // aviso, botón «Probar conexión» y envío a /connectors/postgres/* en vez
-  // de la simulación animada. Gated también en el servidor (404 sin licencia).
+  // de la simulación animada; libre para todos, sin licencia.
   postgres: {
     name: 'PostgreSQL',
     real: true,
-    badge: 'PREMIUM',
+    badge: 'REAL',
     warn: 'Conexión real: al exportar, el dataset completo viajará al servidor que indiques. comprueba host, esquema y tabla — con «Reemplazar» la tabla destino se reescribe.',
     fields: [
       { id: 'pg-host', label: 'Host', placeholder: '127.0.0.1', required: true },
@@ -1396,13 +1396,13 @@ const CONNECTORS = {
       { id: 'pg-mode', label: 'Si la tabla existe', type: 'select', options: ['Reemplazar tabla', 'Añadir filas'] },
     ],
   },
-  // Conector REAL (premium): S3 — sube el dataset completo como CSV al
+  // Conector REAL: S3 — sube el dataset completo como CSV al
   // bucket. Credenciales vacías ⇒ cadena por defecto de AWS (env/perfil).
-  // Gated también en el servidor (404 sin licencia).
+  // Libre para todos, sin licencia.
   s3: {
     name: 'Amazon S3',
     real: true,
-    badge: 'PREMIUM',
+    badge: 'REAL',
     action: 'Subir a S3',
     warn: 'Conexión real: al exportar, el dataset completo se subirá como CSV al bucket que indiques. comprueba bucket, región y ruta — con «Sobrescribir» el objeto existente se reemplaza.',
     fields: [
@@ -1416,15 +1416,15 @@ const CONNECTORS = {
       { id: 's3-mode', label: 'Si el objeto existe', type: 'select', options: ['Sobrescribir objeto', 'Fallar si existe'] },
     ],
   },
-  // Conector REAL (premium): BigQuery — carga el dataset completo en
+  // Conector REAL: BigQuery — carga el dataset completo en
   // `<dataset>.<tabla>` (WRITE_TRUNCATE / WRITE_APPEND con autodetect).
   // Credencial vacía ⇒ cadena por defecto del SDK (Application Default
   // Credentials: env, gcloud o la instancia). Gated también en el
-  // servidor (404 sin licencia).
+  // servidor, libre para todos.
   bigquery: {
     name: 'Google BigQuery',
     real: true,
-    badge: 'PREMIUM',
+    badge: 'REAL',
     action: 'Exportar a tabla',
     warn: 'Conexión real: al exportar, el dataset completo se cargará en la tabla que indiques. comprueba proyecto, dataset y tabla — con «Reemplazar» la tabla destino se reescribe.',
     fields: [
@@ -1513,7 +1513,7 @@ function sendConnector() {
     return;
   }
 
-  // Conector real: la exportación va al servidor (gated por licencia)
+  // Conector real: la exportación va al servidor (libre, sin licencia)
   if (cnKind === 'postgres') return sendPostgres();
   if (cnKind === 's3') return sendS3();
   if (cnKind === 'bigquery') return sendBigQuery();
@@ -1552,10 +1552,10 @@ function sendConnector() {
   cnTimer = setTimeout(step, 120);
 }
 
-// ── Conectores REALES (premium): Postgres, S3 y BigQuery ────────────
+// ── Conectores REALES: Postgres, S3 y BigQuery ─────────────────────
 // A diferencia de los mocks de arriba, estos botones SÍ hablan con el
-// servidor: POST /connectors/{postgres,s3,bigquery}/{test,export}, gated
-// por licencia (404 sin ella). La lógica (SQL/quoting, claves S3, jobs de
+// servidor: POST /connectors/{postgres,s3,bigquery}/{test,export}, libres
+// para todos. La lógica (SQL/quoting, claves S3, jobs de
 // BigQuery, drivers opcionales) vive en `connectors.py`; aquí solo se
 // recogen los campos y se pinta la consola. `cnLog` usa textContent, así
 // que los valores del usuario nunca se interpretan como HTML.
@@ -1657,7 +1657,7 @@ async function sendPostgres() {
   }
 }
 
-// ── Conector REAL de S3 (premium) ─────────────────────────────────
+// ── Conector REAL de S3 ───────────────────────────────────────────
 // `s3Payload` recoge los campos del modal y `sendS3` sube el dataset como
 // CSV a s3://bucket/<prefijo>/<ruta>. El SDK (boto3), la validación de la
 // clave y el enmascarado de credenciales viven en `connectors.py`.
@@ -1702,7 +1702,7 @@ async function sendS3() {
   }
 }
 
-// ── Conector REAL de BigQuery (premium) ────────────────────────────
+// ── Conector REAL de BigQuery ──────────────────────────────────────
 // `bqPayload` recoge los campos del modal y `sendBigQuery` carga el
 // dataset completo en `<dataset>.<tabla>` con WRITE_TRUNCATE (Reemplazar)
 // o WRITE_APPEND (Añadir filas). El SDK (google-cloud-bigquery), la

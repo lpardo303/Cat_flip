@@ -1,11 +1,10 @@
 # -*- coding: utf-8 -*-
-"""Tests del conector real de BigQuery (Open Core).
+"""Tests del conector real de BigQuery.
 
 Tres propiedades que defender:
 
-1. **Gating en el servidor**: sin licencia `/connectors/bigquery/*`
-   responde 404 y `/premium/status` no anuncia «bigquery» — el gating no
-   vive en el front.
+1. **Rutas libres**: `/connectors/bigquery/*` está siempre disponible y
+   `/themes` anuncia «bigquery»; sin driver el error es accionable.
 2. **Ninguna entrada hostil llega al SDK**: `project`/`dataset`/`tabla` se
    validan (identificador de BigQuery, sin NUL), la clave de cuenta de
    servicio se exige con sus campos mínimos y la clave privada se
@@ -383,45 +382,39 @@ def test_export_sin_driver_error_accionable(monkeypatch):
         export_to_bigquery(pd.DataFrame({"a": [1]}), bq_params(), "t")
 
 
-# ── Gating premium (vive en el servidor) ──────────────────────────────
-def test_rutas_bigquery_ocultas_sin_licencia(client, monkeypatch):
-    monkeypatch.delenv("CATFLIP_PREMIUM_KEY", raising=False)
+# ── Rutas libres (sin licencia ni gating) ────────────────────────────
+def test_rutas_bigquery_disponibles_sin_licencia(client, fake_bq):
+    fake_bq()
     resp = client.post("/connectors/bigquery/test", json=bq_params(table="t"))
-    assert resp.status_code == 404
-    assert "licencia" in resp.get_json()["error"]
+    assert resp.status_code != 404
     resp = client.post("/connectors/bigquery/export", json={})
-    assert resp.status_code == 404
+    assert resp.status_code == 400
+    assert "datos" in resp.get_json()["error"]
 
 
-def test_status_anuncia_bigquery_solo_con_licencia(client, monkeypatch):
-    monkeypatch.delenv("CATFLIP_PREMIUM_KEY", raising=False)
-    assert client.get("/premium/status").get_json()["connectors"] == []
-    monkeypatch.setenv("CATFLIP_PREMIUM_KEY", "demo")
-    assert client.get("/premium/status").get_json()["connectors"] == [
+def test_themes_anuncia_bigquery(client):
+    assert client.get("/themes").get_json()["connectors"] == [
         "postgres",
         "s3",
         "bigquery",
     ]
 
 
-def test_export_bigquery_sin_datos_con_licencia(client, monkeypatch):
-    monkeypatch.setenv("CATFLIP_PREMIUM_KEY", "demo")
+def test_export_bigquery_sin_datos(client):
     resp = client.post("/connectors/bigquery/export", json=bq_params(table="t"))
     assert resp.status_code == 400
     assert "datos" in resp.get_json()["error"]
 
 
-def test_export_bigquery_sin_tabla_con_licencia(client, monkeypatch):
-    monkeypatch.setenv("CATFLIP_PREMIUM_KEY", "demo")
+def test_export_bigquery_sin_tabla(client):
     app_module.current_df = pd.DataFrame({"a": [1]})
     resp = client.post("/connectors/bigquery/export", json=bq_params())
     assert resp.status_code == 400
     assert "tabla" in resp.get_json()["error"]
 
 
-def test_ruta_test_end_to_end_con_licencia(client, monkeypatch, fake_bq):
+def test_ruta_test_end_to_end(client, fake_bq):
     fake = fake_bq()
-    monkeypatch.setenv("CATFLIP_PREMIUM_KEY", "demo")
     resp = client.post("/connectors/bigquery/test", json=bq_params(table="t"))
     data = resp.get_json()
     assert resp.status_code == 200
@@ -430,9 +423,8 @@ def test_ruta_test_end_to_end_con_licencia(client, monkeypatch, fake_bq):
     assert fake.fake_client.calls == [("query", "SELECT 1")]
 
 
-def test_export_bigquery_end_to_end_con_licencia(client, monkeypatch, fake_bq):
+def test_export_bigquery_end_to_end(client, fake_bq):
     fake = fake_bq()
-    monkeypatch.setenv("CATFLIP_PREMIUM_KEY", "demo")
     app_module.current_df = pd.DataFrame({"a": [1, 2]})
     resp = client.post(
         "/connectors/bigquery/export",

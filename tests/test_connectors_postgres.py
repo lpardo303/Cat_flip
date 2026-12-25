@@ -1,11 +1,10 @@
 # -*- coding: utf-8 -*-
-"""Tests del conector real de Postgres (Open Core).
+"""Tests del conector real de Postgres.
 
 Tres propiedades que defender:
 
-1. **Gating en el servidor**: sin licencia `/connectors/postgres/*`
-   responde 404 y `/premium/status` ni siquiera anuncia el conector — el
-   gating no vive en el front.
+1. **Rutas libres**: `/connectors/postgres/*` está siempre disponible y
+   `/themes` anuncia el conector; sin driver el error es accionable.
 2. **Ninguna entrada del usuario toca el SQL sin comillar**: los
    identificadores pasan por ``quote_ident`` (comillas dobles duplicadas)
    y los valores viajan como parámetros ``%s`` de psycopg.
@@ -93,8 +92,9 @@ class FakePsycopg:
 
 
 @pytest.fixture()
-def licensed(monkeypatch):
-    monkeypatch.setenv("CATFLIP_PREMIUM_KEY", "demo")
+def licensed():
+    """Compatibilidad: los conectores ya no necesitan licencia."""
+    return None
 
 
 @pytest.fixture()
@@ -109,23 +109,16 @@ def fake_pg(monkeypatch):
     return log
 
 
-# ── 1. Gating premium (servidor, no front) ────────────────────────────
-def test_rutas_postgres_sin_licencia_devuelven_404(client, monkeypatch):
-    monkeypatch.delenv("CATFLIP_PREMIUM_KEY", raising=False)
+# ── 1. Rutas libres (sin licencia ni gating) ──────────────────────────
+def test_rutas_postgres_disponibles_sin_licencia(client, fake_pg):
     for path in ("/connectors/postgres/test", "/connectors/postgres/export"):
         resp = client.post(path, json={"host": "h", "dbname": "d", "user": "u"})
-        assert resp.status_code == 404, path
-        assert "licencia" in resp.get_json()["error"].lower()
+        assert resp.status_code in (400, 200), path
+        assert resp.status_code != 404
 
 
-def test_status_sin_licencia_no_anuncia_el_conector(client, monkeypatch):
-    monkeypatch.delenv("CATFLIP_PREMIUM_KEY", raising=False)
-    data = client.get("/premium/status").get_json()
-    assert data["connectors"] == []
-
-
-def test_status_con_licencia_anuncia_postgres(client, licensed):
-    data = client.get("/premium/status").get_json()
+def test_themes_anuncia_postgres(client):
+    data = client.get("/themes").get_json()
     assert data["connectors"] == ["postgres", "s3", "bigquery"]
 
 

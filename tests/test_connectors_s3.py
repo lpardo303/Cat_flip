@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
-"""Tests del conector real de S3 (Open Core).
+"""Tests del conector real de S3.
 
 Tres propiedades que defender:
 
-1. **Gating en el servidor**: sin licencia `/connectors/s3/*` responde 404
-   y `/premium/status` no anuncia «s3» — el gating no vive en el front.
+1. **Rutas libres**: `/connectors/s3/*` está siempre disponible y `/themes`
+   anuncia «s3»; sin driver el error es accionable.
 2. **Ninguna entrada hostil llega al SDK**: bucket, clave y prefijo se
    validan (bucket DNS, sin `..`, sin NUL) y las credenciales se
    enmascaran si un error del driver las reflejara.
@@ -349,29 +349,24 @@ def test_export_sin_driver_error_accionable(monkeypatch):
         export_to_s3(pd.DataFrame({"a": [1]}), s3_params(), "x.csv")
 
 
-# ── Gating premium (vive en el servidor) ──────────────────────────────
-def test_rutas_s3_ocultas_sin_licencia(client, monkeypatch):
-    monkeypatch.delenv("CATFLIP_PREMIUM_KEY", raising=False)
+# ── Rutas libres (sin licencia ni gating) ────────────────────────────
+def test_rutas_s3_disponibles_sin_licencia(client):
     resp = client.post("/connectors/s3/test", json={"bucket": "x", "region": "eu-west-1"})
-    assert resp.status_code == 404
-    assert "licencia" in resp.get_json()["error"]
-    resp = client.post("/connectors/s3/export", json={})
-    assert resp.status_code == 404
+    assert resp.status_code != 404
+    resp = client.post("/connectors/s3/export", json={"bucket": "x", "region": "eu-west-1"})
+    assert resp.status_code == 400
+    assert "datos" in resp.get_json()["error"]
 
 
-def test_status_anuncia_s3_solo_con_licencia(client, monkeypatch):
-    monkeypatch.delenv("CATFLIP_PREMIUM_KEY", raising=False)
-    assert client.get("/premium/status").get_json()["connectors"] == []
-    monkeypatch.setenv("CATFLIP_PREMIUM_KEY", "demo")
-    assert client.get("/premium/status").get_json()["connectors"] == [
+def test_themes_anuncia_s3(client):
+    assert client.get("/themes").get_json()["connectors"] == [
         "postgres",
         "s3",
         "bigquery",
     ]
 
 
-def test_export_s3_sin_datos_con_licencia(client, monkeypatch):
-    monkeypatch.setenv("CATFLIP_PREMIUM_KEY", "demo")
+def test_export_s3_sin_datos(client):
     resp = client.post(
         "/connectors/s3/export",
         json={"bucket": "catflip-datos", "region": "eu-west-1", "key": "x.csv"},
@@ -380,9 +375,8 @@ def test_export_s3_sin_datos_con_licencia(client, monkeypatch):
     assert "datos" in resp.get_json()["error"]
 
 
-def test_export_s3_end_to_end_con_licencia(client, monkeypatch, fake_boto3):
+def test_export_s3_end_to_end(client, fake_boto3):
     fake = fake_boto3()
-    monkeypatch.setenv("CATFLIP_PREMIUM_KEY", "demo")
     app_module.current_df = pd.DataFrame({"a": [1, 2]})
     resp = client.post(
         "/connectors/s3/export",

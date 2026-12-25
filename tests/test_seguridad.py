@@ -179,10 +179,7 @@ def test_export_formato_raro_sigue_siendo_csv(client):
         "/connectors/bigquery/test",
     ],
 )
-def test_conectores_json_no_objeto_da_400(client, ruta, monkeypatch):
-    # En este PR los conectores aún dependen de la licencia (se quita en el
-    # siguiente); con licencia la validación del JSON es la que responde.
-    monkeypatch.setenv("CATFLIP_PREMIUM_KEY", "demo")
+def test_conectores_json_no_objeto_da_400(client, ruta):
     resp = client.post(ruta, json=["x"])
     assert resp.status_code == 400
     assert "objeto JSON" in resp.get_json()["error"]

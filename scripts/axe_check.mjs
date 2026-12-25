@@ -1,4 +1,4 @@
-// Gate de accesibilidad (F3.4 + dark mode automático + Open Core + nuevo
+// Gate de accesibilidad (F3.4 + dark mode automático + temas + nuevo
 // front Tech Labs): abre Cat_flip con Playwright y ejecuta axe (WCAG 2.0
 // A/AA) en 17 corridas — la página base en modo Automático con el sistema
 // en oscuro (prefers-color-scheme, perfil sin localStorage); tema claro y
@@ -6,14 +6,13 @@
 // CSV», modal Multi-File Batch Merge, modal de conectores demo, modal de
 // validación de esquema, la pestaña Diagnóstico con el heatmap y el panel
 // de selector de tema abierto — con el catálogo de énfasis incluido); y
-// las 2 paletas premium (Aurora, Solar) con el servidor licenciado.
+// las 2 paletas extra (Aurora, Solar), libres para todos.
 // Además verifica que el cambio en vivo del sistema re-aplica el tema
 // (listener del matchMedia en modo 'auto') y escribe violations.json.
 // Sale con código 1 si hay fallos o violaciones, así la CI falla sin
 // parsear la consola.
 //
 // Uso: con el servidor corriendo (python app.py), `npm run test:axe`.
-// El servidor debe levantar CON licencia premium (CATFLIP_PREMIUM_KEY)  // si no, las corridas premium fallan — la CI lo hace así.
 // Variables: AXE_BASE_URL (default http://127.0.0.1:5050), AXE_OUT.
 import { chromium } from 'playwright';
 import { createRequire } from 'node:module';
@@ -272,24 +271,22 @@ try {
     await page.evaluate(() => closeThemeMenu(false));
   }
 
-  // ── Superficies premium (Open Core): Aurora y Solar ─────────────────
+  // ── Superficies de tema extra: Aurora y Solar ───────────────────────
   // Usa el mismo mecanismo que el usuario (themeMode + applyTheme + link
-  // /premium/themes/<id>.css). Sin licencia en el servidor, FALLO: el
-  // gate de CI siempre levanta con CATFLIP_PREMIUM_KEY, así las 15
-  // corridas son reales y nunca se omiten en silencio.
-  const premium = await page.evaluate(() =>
-    fetch('/premium/status').then(r => r.json()).catch(() => null));
-  if (!(premium && premium.licensed && premium.themes.length)) {
-    console.log('temas premium: FALLO — servidor sin licencia (levántalo con CATFLIP_PREMIUM_KEY)');
-    results.push({ label: 'temas-premium', violations: [], error: 'servidor sin licencia premium' });
+  // /themes/<id>.css). Si /themes no lista los temas, FALLO.
+  const temas = await page.evaluate(() =>
+    fetch('/themes').then(r => r.json()).catch(() => null));
+  if (!(temas && Array.isArray(temas.themes) && temas.themes.length)) {
+    console.log('temas Aurora/Solar: FALLO — /themes no lista temas');
+    results.push({ label: 'temas-extra', violations: [], error: '/themes sin temas' });
     failures += 1;
   } else {
-    for (const t of premium.themes) {
+    for (const t of temas.themes) {
       await page.evaluate(async (id) => {
         themeMode = id;
         applyTheme();
         await new Promise(resolve => {
-          const link = document.getElementById('premium-theme-css');
+          const link = document.getElementById('extra-theme-css');
           if (!link) return resolve();
           if (link.sheet) return resolve();
           link.addEventListener('load', resolve, { once: true });
@@ -300,14 +297,14 @@ try {
       const applied = await page.evaluate(id => ({
         mode: document.documentElement.getAttribute('data-theme-mode') === id,
         theme: document.documentElement.getAttribute('data-theme') === id,
-        css: !!(document.getElementById('premium-theme-css') || {}).sheet,
+        css: !!(document.getElementById('extra-theme-css') || {}).sheet,
       }), t.id);
       if (!applied.mode || !applied.theme || !applied.css) {
-        console.log(`tema premium ${t.name}: FALLO — no aplicó (${JSON.stringify(applied)})`);
-        results.push({ label: `tema-premium-${t.id}`, violations: [], error: 'tema premium no aplicado' });
+        console.log(`tema ${t.name}: FALLO — no aplicó (${JSON.stringify(applied)})`);
+        results.push({ label: `tema-${t.id}`, violations: [], error: 'tema no aplicado' });
         failures += 1;
       } else {
-        await runAxe(page, `tema premium ${t.name}`);
+        await runAxe(page, `tema ${t.name}`);
       }
     }
     // Deja el DOM como lo dejó el bucle de claro/oscuro

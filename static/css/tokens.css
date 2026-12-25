@@ -10,7 +10,7 @@
     --base:    #e6e6e6;   /* alias legacy */
     --bg-card: var(--base2); /* = #ececec aquí; Aurora/Solar heredan SU base2 */
     --base2:   #ececec;   /* alias legacy — cabecera de tabla, consolas */
-    --bg-panel: color-mix(in srgb, var(--base2) 95%, #000000); /* ≈ #e0e0e0; adapta en premium */
+    --bg-panel: color-mix(in srgb, var(--base2) 95%, #000000); /* ≈ #e0e0e0; adapta en Aurora/Solar */
     --bg-input: #ffffff;
     --surface:         #ececec;   /* tarjetas, modales */
     --surface-elevated:#ffffff;   /* menús flotantes */

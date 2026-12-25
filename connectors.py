@@ -2,9 +2,9 @@
 """Conectores reales de Cat_flip (Open Core).
 
 El core MIT nunca toca la red por sí solo: este módulo solo se invoca desde
-las rutas ``/connectors/*``, que están gated por licencia premium
-(``premium.is_licensed()``). Sin licencia la ruta responde 404 y aquí no se
-ejecuta nada.
+las rutas ``/connectors/*``, que están disponibles para todos sin licencia.
+Si el driver opcional no está instalado, la operación devuelve un error
+accionable.
 
 Drivers: **psycopg v3**, **boto3** y **google-cloud-bigquery** como
 dependencias *opcionales* (``requirements-connectors.txt``). Se importan
