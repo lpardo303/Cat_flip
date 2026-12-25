@@ -357,6 +357,18 @@ jobs:
 
       - name: Manifiesto de la release y su firma
         run: |
+          # Cada formato trae SHA256SUMS(.asc) con el mismo nombre y los
+          # assets de una release son planos: renombrarlos por formato para
+          # que gh no falle con 422 "already exists". Se hace ANTES del
+          # manifiesto: generar_manifest.py ya los busca con el nombre final
+          # (antes se renombraban en el paso de subida y el manifiesto moría
+          # con FileNotFoundError sobre SHA256SUMS.appimage).
+          mv artifacts/appimage/SHA256SUMS     artifacts/appimage/SHA256SUMS.appimage
+          mv artifacts/appimage/SHA256SUMS.asc artifacts/appimage/SHA256SUMS.appimage.asc
+          mv artifacts/flatpak/SHA256SUMS      artifacts/flatpak/SHA256SUMS.flatpak
+          mv artifacts/flatpak/SHA256SUMS.asc  artifacts/flatpak/SHA256SUMS.flatpak.asc
+          mv artifacts/windows/SHA256SUMS      artifacts/windows/SHA256SUMS.windows
+          mv artifacts/windows/SHA256SUMS.asc  artifacts/windows/SHA256SUMS.windows.asc
           python3 scripts/generar_manifest.py --salida manifest.json \
             artifacts/appimage/*.AppImage \
             artifacts/appimage/*.AppImage.asc \
@@ -379,15 +391,6 @@ jobs:
           # con git (fallaría con «not a git repository»).
           GH_REPO: ${{ github.repository }}
         run: |
-          # Cada formato trae SHA256SUMS(.asc) con el mismo nombre y los
-          # assets de una release son planos: renombrarlos por formato para
-          # que gh no falle con 422 "already exists".
-          mv artifacts/appimage/SHA256SUMS     artifacts/appimage/SHA256SUMS.appimage
-          mv artifacts/appimage/SHA256SUMS.asc artifacts/appimage/SHA256SUMS.appimage.asc
-          mv artifacts/flatpak/SHA256SUMS      artifacts/flatpak/SHA256SUMS.flatpak
-          mv artifacts/flatpak/SHA256SUMS.asc  artifacts/flatpak/SHA256SUMS.flatpak.asc
-          mv artifacts/windows/SHA256SUMS      artifacts/windows/SHA256SUMS.windows
-          mv artifacts/windows/SHA256SUMS.asc  artifacts/windows/SHA256SUMS.windows.asc
           # La release nace en BORRADOR: los assets no son visibles hasta que
           # `publicar` los da por buenos. Un asset truncado no llega a quien
           # descarga porque antes lo verifica `verificar-release`.
