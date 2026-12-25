@@ -600,7 +600,9 @@ jobs:
       - name: Firma ostree del Flatpak publicado
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends flatpak
+          # `ostree` va aparte: con --no-install-recommends el CLI no viene con
+          # flatpak y el script lo exige para comprobar la firma del bundle.
+          sudo apt-get install -y --no-install-recommends flatpak ostree
           scripts/smoke_package.sh flatpak --solo-firma-ostree
 
       - name: Smoke del AppImage publicado
