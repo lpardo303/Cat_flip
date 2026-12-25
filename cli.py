@@ -20,7 +20,7 @@ import os
 import sys
 from pathlib import Path
 
-from app import apply_recipe_df, read_table, validate_recipe
+from app import apply_recipe_df, df_to_xlsx_bytes, read_table, validate_recipe
 from formats import READ_EXTS as INPUT_EXTS, read_plain
 
 OUTPUT_EXTS = (".csv", ".tsv", ".xlsx", ".parquet")
@@ -67,7 +67,7 @@ def _write_output(df, path):
     tmp = p.with_name(p.name + ".tmp")
     try:
         if ext == ".xlsx":
-            df.to_excel(tmp, index=False, engine="openpyxl")
+            tmp.write_bytes(df_to_xlsx_bytes(df))
         elif ext == ".parquet":
             df.to_parquet(tmp, index=False)
         elif ext == ".tsv":
