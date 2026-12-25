@@ -5,6 +5,9 @@
 # falló con «release not found» en los dos jobs de verificación. Listar las
 # releases y bajar cada asset por su id sí funciona con borradores y publicadas.
 #
+# El filtrado se hace en Python y no en `--jq` de gh: gojq rechazó el patrón
+# `\.exe$` dentro de una cadena jq («invalid escape sequence»).
+#
 # Uso:
 #   scripts/descargar_assets_release.sh <tag> <directorio> [patron-regex]
 #
@@ -24,8 +27,19 @@ mkdir -p "$DESTINO"
 
 # [id, nombre] de cada asset de la release cuyo nombre case con el patrón.
 LISTA="$(
-  gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" --paginate \
-    --jq ".[] | select(.tag_name == \"${TAG}\") | .assets[] | select(.name | test(\"${PATRON}\")) | \"\\(.id) \\(.name)\""
+  gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" |
+    TAG="$TAG" PATRON="$PATRON" python3 -c '
+import json, os, re, sys
+
+tag = os.environ["TAG"]
+patron = re.compile(os.environ["PATRON"])
+for release in json.load(sys.stdin):
+    if release.get("tag_name") != tag:
+        continue
+    for asset in release.get("assets", []):
+        if patron.search(asset["name"]):
+            print(asset["id"], asset["name"])
+'
 )"
 
 if [ -z "$LISTA" ]; then
