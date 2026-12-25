@@ -39,4 +39,4 @@ while read -r id nombre; do
     "repos/${GITHUB_REPOSITORY}/releases/assets/${id}" > "${DESTINO}/${nombre}"
 done <<< "$LISTA"
 
-echo "→ ${TAG}: $(ls -1 "${DESTINO}" | wc -l) assets descargados en ${DESTINO}"
+echo "→ ${TAG}: $(find "${DESTINO}" -maxdepth 1 -type f | wc -l) assets descargados en ${DESTINO}"
