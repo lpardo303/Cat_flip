@@ -326,14 +326,18 @@ jobs:
               ;;
           esac
 
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          path: artifacts
-
+      # El checkout va ANTES de bajar los artifacts: con `clean` por defecto
+      # borra el directorio de trabajo y se llevaba por delante `artifacts/`
+      # (el job murió en generar_manifest.py con FileNotFoundError sobre
+      # `artifacts/appimage/*.AppImage`).
       # El manifiesto necesita el repo (versión, huella, commit) y la clave para
       # firmarse. Es el único job de escritura que la importa además de los
       # builds, y con eso el borrador sale con la lista firmada de lo que lleva.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          path: artifacts
 
       - name: Copia el verificador y la clave pública
         run: |
