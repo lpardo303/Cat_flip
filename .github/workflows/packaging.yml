@@ -603,6 +603,11 @@ jobs:
           # `ostree` va aparte: con --no-install-recommends el CLI no viene con
           # flatpak y el script lo exige para comprobar la firma del bundle.
           sudo apt-get install -y --no-install-recommends flatpak ostree
+          # El smoke busca el bundle en dist/flatpak; en este job está en
+          # release/. Sin copiarlo falla con «Se esperaba exactamente 1
+          # Flatpak en dist/flatpak; hay 0».
+          mkdir -p dist/flatpak
+          cp release/CatFlip-*.flatpak dist/flatpak/
           scripts/smoke_package.sh flatpak --solo-firma-ostree
 
       - name: Smoke del AppImage publicado
