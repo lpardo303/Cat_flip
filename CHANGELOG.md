@@ -9,6 +9,20 @@ siguiente corte.
 
 ## [Sin publicar]
 
+### Añadido
+
+- **Servidor MCP local (`mcp_server.py`):** expone Cat_flip por Model
+  Context Protocol con transporte **stdio**, sin puerto ni red, usando el
+  SDK oficial `mcp` v2 (`MCPServer`). Seis herramientas: `load_dataset`,
+  `apply_operation`, `export_dataset`, `describe_dataset`, `preview_code` y
+  `save_recipe`, sobre el mismo motor que la web y el CLI (`read_table`,
+  `OPS`, `validate_recipe`, exportadores). Raíz de archivos confinada con
+  `CATFLIP_MCP_ROOT` (por defecto el directorio de trabajo), límite de
+  tamaño igual que la subida web (`CATFLIP_MAX_UPLOAD_MB`), lista blanca de
+  operaciones (`merge` rechazada), escritura atómica y estado propio sin
+  tocar los globals de la app. Requiere `pip install mcp==2.4.1` (añadido a
+  `requirements-dev.txt`); tests sin red en `tests/test_mcp_server.py`.
+
 ### Cambiado
 
 - **Rendimiento (Fase 0 del plan Rust):** tres puntos lentos medidos en la

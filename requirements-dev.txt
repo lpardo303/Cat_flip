@@ -1,3 +1,4 @@
 pytest==9.2.0
 pytest-cov==7.1.0
 pyinstaller==6.22.3
+mcp==2.4.1  # servidor MCP local (mcp_server.py) y sus tests
