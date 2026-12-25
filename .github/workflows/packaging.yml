@@ -537,9 +537,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ inputs.tag || github.ref_name }}
-        # `gh release download` sí ve los borradores: el CLI cae a `GET
-        # /releases` porque `GET /releases/tags/{tag}` devuelve 404 en ellos.
-        run: gh release download "$TAG" --dir release
+        # Por API: `gh release download <tag>` devolvió «release not found»
+        # sobre el borrador del tag v1.6.2 (GET /releases/tags/{tag} da 404 en
+        # borradores). El script lista las releases y baja cada asset por id.
+        run: scripts/descargar_assets_release.sh "$TAG" release
 
       # El presupuesto del auditor es absoluto: mientras quepa, el paquete puede
       # engordar sin que nadie lo mire. Esto compara con la release anterior y
@@ -641,7 +642,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ inputs.tag || github.ref_name }}
-        run: gh release download "$TAG" --dir release --pattern "*.exe"
+        run: scripts/descargar_assets_release.sh "$TAG" release '\.exe$'
 
       - name: Smoke del .exe descargado
         env:
