@@ -6,9 +6,11 @@ import os
 import re
 import json
 import base64
+import secrets
 import time
 import urllib.error
 import urllib.request
+from urllib.parse import urlsplit
 from functools import wraps
 
 # Formatos de entrada: única fuente de verdad (la usan también cli.py y la
@@ -48,6 +50,132 @@ from operations import (
 )
 
 app = Flask(__name__)
+
+# ── SEGURIDAD DEL SERVIDOR LOCAL ───────────────────────────────────────
+# El servidor solo escucha en 127.0.0.1, pero cualquier proceso local o
+# cualquier página web del navegador puede intentar hablar con él. Tres
+# puertas antes de tocar una ruta:
+#   1. Host: solo localhost / 127.0.0.1 / ::1 (corta DNS rebinding).
+#   2. Origin: si viene, debe ser el mismo servidor local.
+#   3. Token por arranque: cabecera `X-Catflip-Token`; el índice lo inyecta
+#      en la página desde HTML (mismo origen), así que una web ajena no
+#      puede leerlo. La raíz `/` y los ficheros estáticos no lo exigen.
+# El token se puede fijar con CATFLIP_TOKEN (tests y smoke de paquetes); en
+# uso normal se genera uno nuevo en cada arranque.
+APP_TOKEN = os.environ.get("CATFLIP_TOKEN", "").strip() or secrets.token_urlsafe(32)
+
+# Límite de subida: 200 MB por defecto, ajustable con CATFLIP_MAX_UPLOAD_MB.
+MAX_UPLOAD_MB = max(1, int(os.environ.get("CATFLIP_MAX_UPLOAD_MB", "200") or 200))
+app.config["MAX_CONTENT_LENGTH"] = MAX_UPLOAD_MB * 1024 * 1024
+
+_LOCAL_HOSTNAMES = {"localhost", "127.0.0.1", "::1"}
+_RUTAS_SIN_TOKEN = {"index", "static"}
+
+
+def _host_name(host_header):
+    """Nombre de host de una cabecera Host (sin puerto), en minúsculas."""
+    host = (host_header or "").strip().lower()
+    if host.startswith("["):
+        fin = host.find("]")
+        if fin == -1:
+            return None
+        nombre = host[1:fin]
+        resto = host[fin + 1:]
+    else:
+        nombre, _, puerto = host.partition(":")
+        resto = ":" + puerto if puerto else ""
+    if resto:
+        if not resto.startswith(":") or not resto[1:].isdigit():
+            return None
+    return nombre or None
+
+
+def _host_permitido(host_header):
+    return _host_name(host_header) in _LOCAL_HOSTNAMES
+
+
+def _origin_permitido(origin, host_header):
+    """Origin debe ser http:// y exactamente el mismo host local de la petición."""
+    try:
+        parts = urlsplit(origin)
+    except ValueError:
+        return False
+    if parts.scheme != "http" or parts.username or parts.password or parts.path not in ("", "/"):
+        return False
+    if parts.query or parts.fragment:
+        return False
+    if (parts.hostname or "").lower() not in _LOCAL_HOSTNAMES:
+        return False
+    # Mismo puerto que el Host de la petición (si viene).
+    return parts.netloc.lower() == (host_header or "").strip().lower()
+
+
+@app.before_request
+def _guardia_servidor_local():
+    """Host local, Origin local y token por arranque en todas las rutas."""
+    if not _host_permitido(request.host):
+        return jsonify({
+            "error": "Host no permitido: Cat_flip solo acepta peticiones a localhost / 127.0.0.1."
+        }), 400
+    origin = request.headers.get("Origin")
+    if origin and not _origin_permitido(origin, request.host):
+        return jsonify({
+            "error": "Origen no permitido: la petición no viene de este servidor local."
+        }), 403
+    if request.endpoint in _RUTAS_SIN_TOKEN:
+        return None
+    enviado = request.headers.get("X-Catflip-Token", "") or ""
+    if not secrets.compare_digest(enviado, APP_TOKEN):
+        return jsonify({
+            "error": "Token de sesión ausente o inválido. Abre la app en http://127.0.0.1:5050."
+        }), 403
+    return None
+
+
+@app.errorhandler(413)
+def _demasiado_grande(_error):
+    """413 con mensaje accionable en vez de la página HTML de Werkzeug."""
+    limite_mb = max(1, int(app.config.get("MAX_CONTENT_LENGTH", 0)) // (1024 * 1024))
+    return jsonify({
+        "error": (
+            f"El archivo o la petición supera el límite de {limite_mb} MB. "
+            "Divide el archivo o arranca con CATFLIP_MAX_UPLOAD_MB=<MB>."
+        )
+    }), 413
+
+
+# Caracteres peligrosos en un nombre de descarga: controles, separadores de
+# ruta y reservados de Windows. Se sustituyen por «_» y se corta a 100.
+_NOMBRE_PELIGROSO = re.compile(r'[\x00-\x1f\x7f/\\:*?"<>|]')
+
+
+def nombre_descarga(raw, por_defecto):
+    """Nombre de fichero seguro para `send_file(download_name=...)`.
+
+    Usa solo el basename (tras normalizar '\\'), sustituye caracteres
+    peligrosos, quita puntos/espacios de los extremos y rechaza vacío, «.»
+    y «..». Un valor no texto cae al nombre por defecto.
+    """
+    if not isinstance(raw, str):
+        return por_defecto
+    nombre = raw.replace("\\", "/").rsplit("/", 1)[-1]
+    nombre = _NOMBRE_PELIGROSO.sub("_", nombre).strip(" .")
+    if not nombre or nombre in (".", "..") or set(nombre) <= {"."}:
+        return por_defecto
+    return nombre[:100].strip(" .") or por_defecto
+
+
+def _json_objeto(permitir_vacio=False):
+    """Lee el cuerpo JSON y exige un objeto. → (data, respuesta_error|None)."""
+    if permitir_vacio and not request.get_data(cache=True):
+        return {}, None
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return None, (jsonify({
+            "error": "Cuerpo JSON inválido: se espera un objeto JSON."
+        }), 400)
+    return data, None
+
 
 # Almacenamiento temporal en memoria
 current_df = None
@@ -132,7 +260,7 @@ def df_to_json(df, max_rows=5000):
 def index():
     # `fmt` → la plantilla deriva de ahí los `accept=` y los textos de formato:
     # ninguna extensión se escribe a mano en HTML ni en JS.
-    return render_template("index.html", fmt=formats)
+    return render_template("index.html", fmt=formats, token=APP_TOKEN)
 
 # Separadores candidatos de CSV. El orden es el desempate de la regla de
 # consistencia ("," gana a ";" — conserva el comportamiento histórico).
@@ -692,9 +820,17 @@ def operation():
     if current_df is None:
         return jsonify({"error": "No hay datos cargados."}), 400
     
-    data = request.json
+    data, error = _json_objeto()
+    if error:
+        return error
     op = data.get("operation")
     params = data.get("params", {})
+    if not isinstance(op, str) or not op.strip():
+        return jsonify({"error": "Falta el campo «operation» (texto) en el JSON."}), 400
+    if params is None:
+        params = {}
+    if not isinstance(params, dict):
+        return jsonify({"error": "El campo «params» debe ser un objeto JSON."}), 400
     
     try:
         # Dispatch por registro (refactor P2): los handlers viven en operations.py
@@ -801,8 +937,10 @@ def export_recipe():
     if not op_history:
         return jsonify({"error": "No hay pasos en la receta para exportar."}), 400
 
-    data = request.get_json(silent=True) or {}
-    filename = str(data.get("filename") or "receta_catflip")
+    data, error = _json_objeto(permitir_vacio=True)
+    if error:
+        return error
+    filename = nombre_descarga(data.get("filename"), "receta_catflip")
     filename = filename.removesuffix(".catflip.json").removesuffix(".json") or "receta_catflip"
 
     recipe = {
@@ -1043,12 +1181,12 @@ def recipe_export():
     except ValueError as e:
         return jsonify({"error": str(e)}), 400
 
-    data = request.get_json(silent=True) or {}
-    # download_name viene del cliente → sin separadores de ruta (basename
-    # tras normalizar '\\'; vacío → nombre por defecto)
-    filename = os.path.basename(
-        str(data.get("filename") or "pipeline_catflip").replace("\\", "/")
-    ) or "pipeline_catflip"
+    data, error = _json_objeto(permitir_vacio=True)
+    if error:
+        return error
+    # download_name viene del cliente → nombre seguro (sin rutas, controles ni
+    # caracteres reservados; vacío → nombre por defecto)
+    filename = nombre_descarga(data.get("filename"), "pipeline_catflip")
     buf = io.BytesIO(script.encode("utf-8"))
     buf.seek(0)
     return send_file(
@@ -1168,9 +1306,13 @@ def export():
     if current_df is None:
         return jsonify({"error": "No hay datos."}), 400
     
-    data = request.json
+    data, error = _json_objeto()
+    if error:
+        return error
     fmt = data.get("format", "xlsx")
-    filename = data.get("filename", "resultado")
+    if not isinstance(fmt, str):
+        fmt = "csv"
+    filename = nombre_descarga(data.get("filename"), "resultado")
     
     buf = io.BytesIO()
     if fmt == "xlsx":
@@ -1316,8 +1458,10 @@ def export_script():
     if not code_log:
         return jsonify({"error": "No hay pasos en el pipeline para exportar."}), 400
 
-    data = request.json
-    filename = data.get("filename", "pipeline_catflip")
+    data, error = _json_objeto()
+    if error:
+        return error
+    filename = nombre_descarga(data.get("filename"), "pipeline_catflip")
 
     # Encabezado del script generado
     header = (
@@ -1591,7 +1735,9 @@ def step_diff():
     if current_df is None:
         return jsonify({"error": "No hay datos cargados."}), 400
 
-    data = request.get_json(silent=True) or {}
+    data, error = _json_objeto(permitir_vacio=True)
+    if error:
+        return error
     index = data.get("index")
     if isinstance(index, bool) or not isinstance(index, int):
         return jsonify({"error": "Se requiere el índice del paso (entero)."}), 400
@@ -1623,7 +1769,7 @@ def schema_rules_post():
         return jsonify({"error": "No hay datos cargados."}), 400
 
     data = request.get_json(silent=True)
-    if data is None or not isinstance(data.get("rules"), list):
+    if not isinstance(data, dict) or not isinstance(data.get("rules"), list):
         return jsonify({
             "error": "Se requiere JSON válido con la clave 'rules' (lista de reglas)."
         }), 400
@@ -1881,7 +2027,9 @@ def premium_required(view):
 @premium_required
 def connectors_postgres_test():
     """Prueba de conexión (`SELECT version()`) — no toca el dataset."""
-    data = request.get_json(silent=True) or {}
+    data, error = _json_objeto(permitir_vacio=True)
+    if error:
+        return error
     try:
         return jsonify(test_connection(clean_conn_params(data)))
     except ConnectorError as e:
@@ -1894,7 +2042,9 @@ def connectors_postgres_export():
     """Escribe `current_df` (el dataset completo, no el preview) en la tabla."""
     if current_df is None:
         return jsonify({"error": "No hay datos cargados."}), 400
-    data = request.get_json(silent=True) or {}
+    data, error = _json_objeto(permitir_vacio=True)
+    if error:
+        return error
     try:
         params = clean_conn_params(data)
         table = data.get("table")
@@ -1916,7 +2066,9 @@ def connectors_postgres_export():
 @premium_required
 def connectors_s3_test():
     """Prueba de acceso (`head_bucket`) — no toca el dataset."""
-    data = request.get_json(silent=True) or {}
+    data, error = _json_objeto(permitir_vacio=True)
+    if error:
+        return error
     try:
         return jsonify(test_s3_connection(clean_s3_params(data)))
     except ConnectorError as e:
@@ -1929,7 +2081,9 @@ def connectors_s3_export():
     """Sube `current_df` (el dataset completo) como CSV al objeto del bucket."""
     if current_df is None:
         return jsonify({"error": "No hay datos cargados."}), 400
-    data = request.get_json(silent=True) or {}
+    data, error = _json_objeto(permitir_vacio=True)
+    if error:
+        return error
     try:
         params = clean_s3_params(data)
         result = export_to_s3(
@@ -1944,7 +2098,9 @@ def connectors_s3_export():
 @premium_required
 def connectors_bigquery_test():
     """Prueba de conexión (`SELECT 1`) — no toca el dataset."""
-    data = request.get_json(silent=True) or {}
+    data, error = _json_objeto(permitir_vacio=True)
+    if error:
+        return error
     try:
         return jsonify(test_bq_connection(clean_bq_params(data)))
     except ConnectorError as e:
@@ -1957,7 +2113,9 @@ def connectors_bigquery_export():
     """Carga `current_df` (el dataset completo) en `<dataset>.<tabla>`."""
     if current_df is None:
         return jsonify({"error": "No hay datos cargados."}), 400
-    data = request.get_json(silent=True) or {}
+    data, error = _json_objeto(permitir_vacio=True)
+    if error:
+        return error
     try:
         params = clean_bq_params(data)
         table = data.get("table")

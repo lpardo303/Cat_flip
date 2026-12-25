@@ -21,6 +21,7 @@ Sale 1 con el error exacto si algo falla.
 """
 import argparse
 import json
+import os
 import sys
 import urllib.error
 import urllib.request
@@ -69,11 +70,16 @@ def _multipart(nombre, contenido):
     return cuerpo, f"multipart/form-data; boundary={limite}"
 
 
+def _auth_headers():
+    """Cabecera con el token de arranque (el servidor local lo exige)."""
+    return {"X-Catflip-Token": os.environ.get("CATFLIP_TOKEN", "")}
+
+
 def _post(base, ruta, nombre, contenido):
     cuerpo, tipo = _multipart(nombre, contenido)
     peticion = urllib.request.Request(
         f"{base}{ruta}", data=cuerpo, method="POST",
-        headers={"Content-Type": tipo},
+        headers={"Content-Type": tipo, **_auth_headers()},
     )
     try:
         with urllib.request.urlopen(peticion, timeout=180) as respuesta:
@@ -84,14 +90,16 @@ def _post(base, ruta, nombre, contenido):
 
 
 def _get(base, ruta):
-    with urllib.request.urlopen(f"{base}{ruta}", timeout=30) as respuesta:
+    peticion = urllib.request.Request(f"{base}{ruta}", headers=_auth_headers())
+    with urllib.request.urlopen(peticion, timeout=30) as respuesta:
         return respuesta.read().decode("utf-8", "replace")
 
 
 def _get_css(base, ruta):
     """Devuelve (Content-Type, texto). Un 404 aquí es un `datas` olvidado."""
     try:
-        with urllib.request.urlopen(f"{base}{ruta}", timeout=30) as respuesta:
+        peticion = urllib.request.Request(f"{base}{ruta}", headers=_auth_headers())
+        with urllib.request.urlopen(peticion, timeout=30) as respuesta:
             return (
                 respuesta.headers.get("Content-Type", ""),
                 respuesta.read().decode("utf-8", "replace"),

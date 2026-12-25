@@ -3,11 +3,13 @@ import io
 import json
 import pandas as pd
 from app import app
+import app as app_module
 
 class CatFlipTestCase(unittest.TestCase):
     def setUp(self):
         self.app = app.test_client()
         self.app.testing = True
+        self.app.environ_base["HTTP_X_CATFLIP_TOKEN"] = app_module.APP_TOKEN
 
     def upload_sample_csv(self):
         csv_data = "Nombre,Edad,Ciudad,Ventas\nAlice,30,Madrid,100\nBob,25,Barcelona,200\nCharlie,35,Madrid,150\n"

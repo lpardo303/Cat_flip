@@ -40,4 +40,8 @@ def reset_app_state():
 def client():
     """Cliente de prueba de Flask con el estado ya limpio."""
     app_module.app.config["TESTING"] = True
-    return app_module.app.test_client()
+    cliente = app_module.app.test_client()
+    # El servidor exige el token por arranque; los tests de seguridad usan su
+    # propio cliente sin cabecera para probar el rechazo.
+    cliente.environ_base["HTTP_X_CATFLIP_TOKEN"] = app_module.APP_TOKEN
+    return cliente

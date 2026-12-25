@@ -274,6 +274,10 @@ fi
 # (cualquier texto no vacío activa la licencia), así que no es un secreto.
 export CATFLIP_PREMIUM_KEY="${CATFLIP_PREMIUM_KEY:-smoke}"
 
+# Token fijo para el smoke: el bundle lo recibe al arrancar y smoke_lecturas.py
+# y smoke_version_check.sh lo mandan en X-Catflip-Token. No es un secreto.
+export CATFLIP_TOKEN="${CATFLIP_TOKEN:-smoke}"
+
 echo "→ arrancando $BUNDLE (package.json $VERSION, ref ${GITHUB_REF_NAME:-local})"
 ARRANCADO=1
 case "$FORMATO" in
