@@ -58,6 +58,9 @@ fi
 
 URL="${1:?Uso: scripts/smoke_version_check.sh [--una-llamada] <url> [log_del_app] [versión]}"
 APPLOG="${2:-}"
+# El servidor local exige el token por arranque; smoke_package.sh lo fija en
+# CATFLIP_TOKEN para el bundle y para este script.
+AUTH_HEADER="X-Catflip-Token: ${CATFLIP_TOKEN:-}"
 EXPECT="${3:-}"
 RATE_URL="${SMOKE_RATE_URL:-https://api.github.com/rate_limit}"
 
@@ -86,7 +89,7 @@ atribuir_fallo() {
 
 if [ "$MODO" = "una" ]; then
   rm -f /tmp/version.json
-  curl -sf -o /tmp/version.json "$URL" || true
+  curl -sf -H "$AUTH_HEADER" -o /tmp/version.json "$URL" || true
   cat /tmp/version.json 2>/dev/null || true
   echo
   if ! grep -Eq '"checked"[[:space:]]*:[[:space:]]*true' /tmp/version.json 2>/dev/null; then
@@ -111,7 +114,7 @@ OK=0
 
 for i in 1 2 3 4; do
   rm -f /tmp/version.json
-  curl -sf -o /tmp/version.json "$URL" || true
+  curl -sf -H "$AUTH_HEADER" -o /tmp/version.json "$URL" || true
   cat /tmp/version.json 2>/dev/null || true
   echo
   if grep -Eq '"checked"[[:space:]]*:[[:space:]]*true' /tmp/version.json 2>/dev/null; then

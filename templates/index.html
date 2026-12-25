@@ -770,6 +770,21 @@
 <!-- ══ SCRIPT ══════════════════════════════════════════════════════════════ -->
 <!-- JS modular (P0: extraído del bloque <script> inline; orden: app → state → grid → api → modals; app.js define icon() usado en tiempo de carga por modalDefs) -->
 <!-- Formatos de entrada: los inyecta el backend desde formats.py (fuente única). Ni la plantilla ni los módulos JS repiten la lista. -->
+<script>
+// Token de esta sesión del servidor local: viaja en `X-Catflip-Token` en
+// cada fetch del mismo origen. Una página ajena no puede leer este HTML.
+window.CATFLIP_TOKEN = {{ token|tojson }};
+(function () {
+  const origFetch = window.fetch.bind(window);
+  window.fetch = function (input, init) {
+    init = Object.assign({}, init);
+    const headers = new Headers(init.headers || {});
+    headers.set('X-Catflip-Token', window.CATFLIP_TOKEN);
+    init.headers = headers;
+    return origFetch(input, init);
+  };
+})();
+</script>
 <script>window.CATFLIP_FORMATS = {{ fmt.read_js()|tojson }};</script>
 <script src="{{ url_for('static', filename='js/app.js') }}"></script>
 <script src="{{ url_for('static', filename='js/state.js') }}"></script>
