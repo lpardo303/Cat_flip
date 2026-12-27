@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, jsonify, send_file, has_request_context
+from flask import Flask, render_template, request, jsonify, send_file, Response, has_request_context
 import pandas as pd
 import csv
 import datetime
@@ -1979,6 +1979,59 @@ def export_script():
         as_attachment=True,
         download_name=f"{filename}.py"
     )
+
+
+# ── Dashboard (prototipo Perspective): dataframe actual en Arrow IPC ────
+# La pestaña Dashboard consume el dataframe vigente con Perspective local
+# (WASM). Este endpoint es solo lectura: no toca el pipeline ni aplica la
+# compuerta de calidad (no descarga un archivo). Devuelve un stream Arrow
+# para conservar dtypes, nulos y fechas; si una columna object no es
+# convertible, se convierte a texto para no romper el dashboard.
+
+def _dashboard_cell_text(value):
+    """Celda no escalar → texto o None (para el fallback de columnas object)."""
+    try:
+        if pd.isna(value):
+            return None
+    except (TypeError, ValueError):
+        pass  # listas/dicts: pd.isna devuelve array o falla
+    return str(value)
+
+
+def _df_to_arrow_stream(df):
+    import pyarrow as pa
+
+    try:
+        table = pa.Table.from_pandas(df, preserve_index=False)
+    except Exception:
+        safe = df.copy(deep=False)
+        for col in safe.columns:
+            if safe[col].dtype == object:
+                safe[col] = pd.Series(
+                    [_dashboard_cell_text(v) for v in safe[col].tolist()],
+                    index=safe.index,
+                    dtype="string",
+                )
+        table = pa.Table.from_pandas(safe, preserve_index=False)
+    sink = pa.BufferOutputStream()
+    with pa.ipc.new_stream(sink, table.schema) as writer:
+        writer.write_table(table)
+    return sink.getvalue().to_pybytes()
+
+
+@app.route("/dashboard/data", methods=["GET"])
+def dashboard_data():
+    if current_df is None:
+        return jsonify({"error": "No hay datos cargados."}), 400
+    try:
+        payload = _df_to_arrow_stream(current_df)
+    except Exception as e:
+        return jsonify({
+            "error": f"No se pudo preparar el dataframe para el dashboard: {e}"
+        }), 500
+    resp = Response(payload, mimetype="application/vnd.apache.arrow.stream")
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
 
 
 @app.route("/stats", methods=["GET"])

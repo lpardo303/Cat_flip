@@ -100,6 +100,7 @@
       <div class="tab" onclick="switchTab('schema')"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg><span>Schema</span></div>
       <div class="tab" onclick="switchTab('lineage')"><svg viewBox="0 0 24 24"><line x1="6" x2="6" y1="3" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg><span>Linaje</span></div>
       <div class="tab" onclick="switchTab('code')"><svg viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg><span>Python</span></div>
+      <div class="tab" onclick="switchTab('dashboard')"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg><span>Dashboard</span></div>
     </div>
 
     <div class="ribbon-spacer"></div>
@@ -314,6 +315,27 @@
             <svg class="icon-svg" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
             <span>Copiar código</span>
           </button>
+        </div>
+      </div>
+      <!-- Dashboard (prototipo Perspective local) -->
+      <div class="tab-content" id="tab-dashboard">
+        <div class="dash-shell">
+          <div class="dash-bar">
+            <div class="dash-head">
+              <span class="dash-kicker">Dashboard</span>
+              <span class="dash-status" id="dashboard-status" role="status" aria-live="polite">Prototipo local con Perspective (WASM) — sin red</span>
+            </div>
+            <div class="dash-actions">
+              <button type="button" class="btn btn-secondary dash-btn" onclick="resetDashboardView()">Restablecer vista</button>
+              <button type="button" class="btn btn-secondary dash-btn" onclick="loadDashboard()">Recargar</button>
+            </div>
+          </div>
+          <div class="dash-empty" id="dashboard-empty">
+            <p>Carga un archivo o una demo para explorar el dashboard con Perspective.</p>
+          </div>
+          <div class="dash-viewer-wrap" id="dashboard-viewer-wrap" hidden>
+            <perspective-viewer id="dashboard-viewer" theme="Pro"></perspective-viewer>
+          </div>
         </div>
       </div>
     </div>
@@ -880,5 +902,6 @@ window.CATFLIP_TOKEN = {{ token|tojson }};
 <script src="{{ url_for('static', filename='js/grid.js') }}"></script>
 <script src="{{ url_for('static', filename='js/api.js') }}"></script>
 <script src="{{ url_for('static', filename='js/modals.js') }}"></script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
 </body>
 </html>

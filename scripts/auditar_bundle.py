@@ -46,7 +46,10 @@ MiB = 1024 * 1024
 # comprime la herramienta de turno (que cambia el tamaño del fichero, no su
 # contenido), pero un `datas` de más —fixtures, tests, un venv— sí lo pasa.
 # Si el crecimiento es legítimo, se sube aquí en el mismo commit que lo explica.
-PRESUPUESTO = {"appimage": 145, "flatpak": 110, "windows": 72}
+# 2026-12-27 (PR #152): el Dashboard vendoriza Perspective (cliente/viewer/
+# charts + WASM) en `static/vendor`; el .exe medido pasa de ~72 a 77,1 MiB.
+# Tope de Windows a 82 MiB (~6 % de holgura sobre lo medido).
+PRESUPUESTO = {"appimage": 145, "flatpak": 110, "windows": 82}
 
 # (patrón, motivo). Se aplican al camino relativo dentro del bundle.
 PROHIBIDOS = [
