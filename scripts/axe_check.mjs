@@ -283,6 +283,49 @@ try {
     await page.evaluate(() => closeThemeMenu(false));
   }
 
+  // Nodos del Linaje clicables: cada nodo de operación salta a su tarjeta
+  // de receta (la enfoca y la resalta); el nodo fuente no es interactivo.
+  await page.evaluate(async () => { switchTab('lineage'); await loadLineage(); });
+  await page.waitForSelector('.lin-node-link');
+  const linNodes = await page.evaluate(() => ({
+    total: document.querySelectorAll('.lin-node').length,
+    links: document.querySelectorAll('.lin-node-link').length,
+    sourceTab: document.querySelector('.lin-node-source')?.getAttribute('tabindex'),
+    roles: [...document.querySelectorAll('.lin-node-link')].map(g => g.getAttribute('role')),
+    labels: [...document.querySelectorAll('.lin-node-link')].map(g => g.getAttribute('aria-label')),
+  }));
+  const linOkBase = linNodes.links >= 2 && linNodes.links === linNodes.total - 1 &&
+    linNodes.sourceTab === null && linNodes.roles.every(r => r === 'button') &&
+    linNodes.labels.every(l => l && l.startsWith('Ir al paso '));
+  const linClick = await page.evaluate(() => {
+    const nodes = [...document.querySelectorAll('.lin-node-link')];
+    nodes[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    const cards = [...document.querySelectorAll('#pipeline-list .pipeline-step')];
+    const first = {
+      target: cards[0]?.classList.contains('step-target') || false,
+      focused: document.activeElement === cards[0],
+      step: cards[0]?.querySelector('.step-num')?.textContent,
+    };
+    nodes[nodes.length - 1].dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    const second = {
+      target: cards[cards.length - 1]?.classList.contains('step-target') || false,
+      focused: document.activeElement === cards[cards.length - 1],
+      oldCleared: !cards[0]?.classList.contains('step-target'),
+      step: cards[cards.length - 1]?.querySelector('.step-num')?.textContent,
+    };
+    return { first, second, cards: cards.length };
+  });
+  if (!linOkBase || !linClick.first.target || !linClick.first.focused ||
+      !linClick.second.target || !linClick.second.focused || !linClick.second.oldCleared ||
+      linClick.cards < 2) {
+    console.log(`linaje clicable: FALLO — ${JSON.stringify({ linNodes, linClick })}`);
+    results.push({ label: 'linaje-clicable', violations: [], error: JSON.stringify({ linNodes, linClick }) });
+    failures += 1;
+  } else {
+    await runAxe(page, 'pestaña linaje (nodos clicables)');
+  }
+  await page.evaluate(() => switchTab('data'));
+
   // ── Superficies de tema extra: Aurora y Solar ───────────────────────
   // Usa el mismo mecanismo que el usuario (themeMode + applyTheme + link
   // /themes/<id>.css). Si /themes no lista los temas, FALLO.

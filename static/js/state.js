@@ -189,6 +189,28 @@ function switchTab(name) {
 }
 
 // ── Pipeline recipe ─────────────────────────────────────────────────────
+let stepJumpTimer = null;
+
+// Salta desde un nodo del Linaje a su tarjeta de la receta (panel derecho):
+// la expande si está colapsada, hace scroll hasta ella, la enfoca y la
+// resalta un momento. `index` es 0-based (paso 1 → 0).
+function jumpToRecipeStep(index) {
+  if (!Number.isInteger(index) || index < 0) return;
+  if (typeof panelState !== 'undefined' && panelState.right) togglePanel('right');
+  let cards = document.querySelectorAll('#pipeline-list .pipeline-step');
+  if (cards.length !== pipelineSteps.length) { renderPipeline(); cards = document.querySelectorAll('#pipeline-list .pipeline-step'); }
+  const card = cards[index];
+  if (!card) return;
+  document.querySelectorAll('#pipeline-list .pipeline-step.step-target').forEach(c => c.classList.remove('step-target'));
+  card.classList.add('step-target');
+  card.setAttribute('tabindex', '-1');
+  card.focus({ preventScroll: true });
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  card.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
+  clearTimeout(stepJumpTimer);
+  stepJumpTimer = setTimeout(() => card.classList.remove('step-target'), 1800);
+}
+
 function addPipelineStep(op, params) {
   pipelineSteps.push({ op, params });
   renderPipeline();

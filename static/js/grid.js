@@ -925,14 +925,21 @@ async function loadLineage() {
   const W = 360, NH = 68, GAP = 40, PAD = 8;
   const H = nodes.length * NH + (nodes.length - 1) * GAP + PAD * 2;
   const X = (W - 300) / 2, NW = 300;
-  let svg = '<svg class="lin-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Linaje del pipeline: '
+  let svg = '<svg class="lin-svg" viewBox="0 0 ' + W + ' ' + H + '" role="group" aria-label="Linaje del pipeline: '
     + esc(nodes.map(labelOf).join(' → ')) + '">'
     + '<defs><marker id="lin-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">'
     + '<path d="M 0 0 L 10 5 L 0 10 z" class="lin-arrow-head"/></marker></defs>';
   nodes.forEach((n, i) => {
     const y = PAD + i * (NH + GAP);
-    const cls = n.op === 'dataset' ? ' lin-node-source' : '';
-    svg += '<g class="lin-node' + cls + '">'
+    const isSource = n.op === 'dataset';
+    const cls = isSource ? ' lin-node-source' : ' lin-node-link';
+    // Cada nodo de operación salta a su tarjeta de receta (paso i de la
+    // cadena = tarjeta i-1). El nodo fuente no tiene paso al que ir.
+    const attrs = isSource
+      ? ''
+      : ' data-step="' + (i - 1) + '" tabindex="0" role="button"'
+        + ' aria-label="Ir al paso ' + i + ': ' + esc(labelOf(n)) + '"';
+    svg += '<g class="lin-node' + cls + '"' + attrs + '>'
       + '<rect x="' + X + '" y="' + y + '" width="' + NW + '" height="' + NH + '" rx="10"/>'
       + '<text class="lin-op" x="' + (X + 14) + '" y="' + (y + 22) + '">' + esc(labelOf(n)) + '</text>'
       + '<text class="lin-shape" x="' + (X + NW - 14) + '" y="' + (y + 22) + '" text-anchor="end">' + n.rows + '×' + n.cols + '</text>'
@@ -954,6 +961,16 @@ async function loadLineage() {
     ? '<div class="lin-hint">Aplica transformaciones para ver cómo evoluciona el dataset.</div>'
     : '';
   wrap.innerHTML = '<div class="lin-summary">' + nodes.length + ' estado' + (nodes.length > 1 ? 's' : '') + ' en el pipeline · ' + (nodes[nodes.length - 1].rows).toLocaleString() + ' fila(s) actual(es)</div>' + svg + srList + hint;
+  wrap.querySelectorAll('.lin-node-link').forEach(g => {
+    const go = () => jumpToRecipeStep(Number(g.dataset.step));
+    g.addEventListener('click', go);
+    g.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        go();
+      }
+    });
+  });
 }
 
 // ── SCHEMA & PROFILING (F3.1): tabla de metadatos por columna ─────────
