@@ -107,6 +107,9 @@ def test_fallo_de_red_responde_200_sin_aviso(client, monkeypatch):
         "published_at": None,
         "update_available": False,
         "checked": False,
+        "install_kind": "dev",
+        "can_self_update": False,
+        "update_hint": "Estás ejecutando Cat_flip desde el código; actualiza con git pull.",
     }
 
 
@@ -278,3 +281,22 @@ def test_ttls_de_cache():
     assert app_module._RELEASE_TTL_OK == 3600
     assert app_module._RELEASE_TTL_ERR == 300
     assert app_module._RELEASE_TTL_ERR < app_module._RELEASE_TTL_OK
+
+
+# ── Formato de instalación en /version/check ─────────────────────────
+def test_version_check_anuncia_formato_y_si_puede_actualizarse(client, monkeypatch):
+    fresh(monkeypatch, fake_release("v99.0.0"))
+    monkeypatch.setattr(app_module.updater, "detect_install_kind", lambda: "appimage")
+    data = check(client)
+    assert data["install_kind"] == "appimage"
+    assert data["can_self_update"] is True
+    assert data["update_hint"] is None
+
+
+def test_version_check_flatpak_no_puede_actualizarse(client, monkeypatch):
+    fresh(monkeypatch, fake_release("v99.0.0"))
+    monkeypatch.setattr(app_module.updater, "detect_install_kind", lambda: "flatpak")
+    data = check(client)
+    assert data["install_kind"] == "flatpak"
+    assert data["can_self_update"] is False
+    assert "flatpak update" in data["update_hint"]

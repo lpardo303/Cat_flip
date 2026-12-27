@@ -326,6 +326,6 @@ fi
 
 # Sin modo, el tag paga el backoff completo; con modo, una sola llamada.
 bash scripts/smoke_version_check.sh $MODO_VERSION \
-  "$BASE_URL/version/check" "$LOG" "$VERSION"
+  "$BASE_URL/version/check" "$LOG" "$VERSION" "$FORMATO"
 
 echo "✓ $ETIQUETA E2E: /, lecturas, temas y /version/check con current=$VERSION"

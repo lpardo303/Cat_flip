@@ -326,7 +326,7 @@ async function checkNewVersion() {
   if (!data || !data.update_available || !data.html_url) return;
   const url = String(data.html_url);
   if (!/^https?:\/\//.test(url)) return;  // el enlace se abre en el navegador del usuario
-  showVersionToast(String(data.latest || ''), url);
+  showVersionToast(String(data.latest || ''), url, data);
 }
 setTimeout(checkNewVersion, 2000);
 
@@ -335,12 +335,54 @@ setTimeout(checkNewVersion, 2000);
 // para esa versión, pero sí para una más nueva. El auto-cierre no
 // descarta nada: si el usuario no decidió, la próxima carga vuelve a
 // mostrarlo.
-function showVersionToast(latest, url) {
+function showVersionToast(latest, url, data) {
+  const info = data || {};
   const t = document.createElement('div');
   t.className = 'toast info';
-  t.innerHTML = '<span>' + icon('info') + '</span>' +
+  const texto = document.createElement('span');
+  texto.innerHTML = '<span>' + icon('info') + '</span>' +
     '<span>Nueva versión ' + escapeHtml(latest) + ' disponible — ' +
-    '<a href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer">ver release</a></span>';
+    '<a href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer">ver release</a>' +
+    (info.can_self_update
+      ? ''
+      : (info.update_hint
+        ? '<span class="toast-hint">' + escapeHtml(String(info.update_hint)) + '</span>'
+        : '')) +
+    '</span>';
+  t.appendChild(texto);
+  if (info.can_self_update) {
+    // AppImage / .exe: el servidor descarga, verifica el SHA-256 e instala.
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'toast-action';
+    btn.textContent = 'Actualizar';
+    btn.title = 'Descargar, verificar e instalar la nueva versión';
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      btn.textContent = 'Descargando…';
+      try {
+        const res = await fetch('/update/install', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: '{}',
+        });
+        const out = await res.json().catch(() => ({}));
+        if (!res.ok || !out.ok) {
+          btn.disabled = false;
+          btn.textContent = 'Actualizar';
+          toast(escapeHtml(out.error || 'No se pudo actualizar.'), 'error', 9000);
+          return;
+        }
+        t.remove();
+        toast(escapeHtml(out.message || 'Actualización instalada.'), 'success', 12000);
+      } catch (e) {
+        btn.disabled = false;
+        btn.textContent = 'Actualizar';
+        toast('No se pudo actualizar: sin conexión con el servidor local.', 'error', 9000);
+      }
+    });
+    t.appendChild(btn);
+  }
   const close = document.createElement('button');
   close.type = 'button';
   close.className = 'toast-close';
@@ -353,7 +395,7 @@ function showVersionToast(latest, url) {
   });
   t.appendChild(close);
   document.getElementById('toast-container').appendChild(t);
-  setTimeout(() => t.remove(), 8000);
+  setTimeout(() => t.remove(), 15000);
 }
 
 // Cambios del sistema: solo re-aplican si el usuario no forzó claro/oscuro

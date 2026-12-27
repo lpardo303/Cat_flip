@@ -1259,7 +1259,7 @@
     display: flex; align-items: center; gap: 0.45rem;
     animation: toastIn 0.22s ease;
     box-shadow: 0 6px 24px rgba(0,0,0,0.12);
-    max-width: 300px;
+    max-width: 360px;
     backdrop-filter: blur(12px);
   }
   .toast .icon-svg { width: 15px; height: 15px; flex-shrink: 0; }
@@ -1283,6 +1283,19 @@
     color: inherit; cursor: pointer; display: flex; flex-shrink: 0;
   }
   .toast .toast-close:hover { opacity: 0.75; }
+  /* Auto-update: botón «Actualizar» (AppImage/.exe) y ayuda para Flatpak.
+     Hereda el color del toast (contraste AA ya validado) y se distingue
+     por borde y subrayado, no solo por color. */
+  .toast .toast-action {
+    background: none; border: 1px solid currentColor; border-radius: var(--radius-btn);
+    padding: 2px 8px; margin-left: 0.15rem; font: inherit; font-weight: 700;
+    color: inherit; cursor: pointer; flex-shrink: 0; white-space: nowrap;
+  }
+  .toast .toast-action:hover:not(:disabled),
+  .toast .toast-action:focus-visible { text-decoration: underline; }
+  .toast .toast-action:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+  .toast .toast-action:disabled { opacity: 0.7; cursor: default; }
+  .toast .toast-hint { display: block; margin-top: 0.25rem; font-weight: 500; }
 
   /* ── LOADING ───────────────────────────────────────────── */
   .loading-overlay {
