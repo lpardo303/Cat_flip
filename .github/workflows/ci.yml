@@ -43,6 +43,7 @@ jobs:
           node --check static/js/grid.js
           node --check static/js/api.js
           node --check static/js/modals.js
+          node --check static/js/dashboard.js
 
   # Smoke real del conector Postgres: el driver hablando con un servidor de
   # verdad (DDL derivado de los dtypes, nulos reales, rollback). Los tests

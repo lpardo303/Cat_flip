@@ -726,6 +726,8 @@ function renderTable(data) {
 function updateCode(code) { document.getElementById('code-pre').textContent = code; }
 
 async function loadStats() {
+  // Dashboard activo: refrescar su tabla con el dataframe vigente.
+  if (typeof refreshDashboardIfActive === 'function') refreshDashboardIfActive();
   const grid = document.getElementById('stats-grid');
   // Sesión vacía: sin dataset en el cliente NO se consulta al servidor, para
   // que una carga fresca no pinte datos de sesiones anteriores.

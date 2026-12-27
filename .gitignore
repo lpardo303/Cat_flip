@@ -13,6 +13,10 @@ __pycache__/
 *.egg-info/
 dist/
 build/
+# Excepción: assets vendorizados del Dashboard (Perspective local, WASM)
+!static/vendor/@perspective-dev/
+!static/vendor/@perspective-dev/**/dist/
+!static/vendor/@perspective-dev/**/dist/**
 .eggs/
 
 # Flask

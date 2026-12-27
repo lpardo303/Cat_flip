@@ -179,13 +179,14 @@ function enableOps() {
 }
 
 function switchTab(name) {
-  const names = ['data','stats','schema','lineage','code'];
+  const names = ['data','stats','schema','lineage','code','dashboard'];
   document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', names[i]===name));
   document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
   document.getElementById('tab-'+name).classList.add('active');
   if (name === 'stats') { loadStats(); loadCorrelations(); }
   if (name === 'schema') loadSchema();
   if (name === 'lineage') loadLineage();
+  if (name === 'dashboard' && typeof loadDashboard === 'function') loadDashboard();
 }
 
 // ── Pipeline recipe ─────────────────────────────────────────────────────
