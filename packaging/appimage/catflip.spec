@@ -10,6 +10,8 @@ datas = [
     (os.path.join(ROOT, "app.py"), "."),
     (os.path.join(ROOT, "operations.py"), "."),
     (os.path.join(ROOT, "cli.py"), "."),
+    # Auto-update: detección de formato, descarga y verificación
+    (os.path.join(ROOT, "updater.py"), "."),
     # Versión del bundle para /version/check (aviso de versión nueva)
     (os.path.join(ROOT, "package.json"), "."),
     # Almacén de CAs: PyInstaller no empaqueta ninguno y sin él el aviso
@@ -37,7 +39,7 @@ a = Analysis(
     # PyInstaller no lo ve y el bundle fallaba con "Import python-calamine failed".
     # formats: app.py (dato ejecutado con runpy) hace `import formats` al
     # arrancar; mismo caso, sin el hiddenimport el bundle no lo encuentra.
-    hiddenimports=["app", "operations", "themes", "openbrowser", "formats", "python_calamine"],
+    hiddenimports=["app", "operations", "themes", "openbrowser", "formats", "python_calamine", "updater"],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],

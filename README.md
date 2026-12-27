@@ -153,6 +153,8 @@ packaging/flatpak/build.sh    # dist/flatpak/repo (ostree firmado) + CatFlip-<ve
 
 Ambos formatos envuelven el mismo binario congelado de PyInstaller y, al arrancar, **abren tu navegador por defecto** en `http://127.0.0.1:5050` (con `CATFLIP_NO_BROWSER=1` no lo hacen). Requisitos, verificación de firmas, instalación y las decisiones técnicas (runtime 26.08, SDK a nivel de sistema) están en **[packaging/README.md](packaging/README.md)**.
 
+**Auto-update:** al arrancar, la app consulta la última release de GitHub y, si hay una versión más nueva, muestra un aviso con **Actualizar** (AppImage y `.exe`) o las instrucciones para hacerlo desde fuera (Flatpak: `flatpak update io.github.lpardo303.CatFlip`). La descarga se verifica con el SHA-256 publicado en la release antes de instalar; en AppImage reemplaza el fichero de forma atómica y en Windows deja un actualizador que espera a que cierres la app, cambia el ejecutable y relanza la nueva versión. El Flatpak nunca se auto-reemplaza desde dentro del sandbox.
+
 ## 🧪 Tests
 
 El proyecto usa `pytest` con cobertura. Los fixtures de `tests/conftest.py` resetean el estado global de `app` en cada test, así que los tests son independientes entre sí.
@@ -194,7 +196,7 @@ Los cambios por versión se documentan en [CHANGELOG.md](CHANGELOG.md) (formato 
 
 Cat_flip es **MIT** y es libre para todo el mundo: no hay licencia premium ni funciones de pago, sin telemetría. Si te sirve, puedes apoyar el proyecto con una donación por [Ko-fi](https://ko-fi.com/lpardo303) o [GitHub Sponsors](https://github.com/sponsors/lpardo303).
 
-Los **temas Aurora y Solar** (`themes/`, con sus variantes oscuras) y los **conectores reales de Postgres, S3 y BigQuery** (`/connectors/{postgres,s3,bigquery}/*`, drivers opcionales en `requirements-connectors.txt`) están disponibles para todos sin licencia. El packaging firmado vive en [`packaging/`](packaging/README.md) — Linux (Flatpak/AppImage) y Windows (`.exe` onefile). En el roadmap: auto-update.
+Los **temas Aurora y Solar** (`themes/`, con sus variantes oscuras) y los **conectores reales de Postgres, S3 y BigQuery** (`/connectors/{postgres,s3,bigquery}/*`, drivers opcionales en `requirements-connectors.txt`) están disponibles para todos sin licencia. El packaging firmado vive en [`packaging/`](packaging/README.md) — Linux (Flatpak/AppImage) y Windows (`.exe` onefile) — con auto-update integrado para AppImage y `.exe`.
 
 ## 📄 Licencia
 

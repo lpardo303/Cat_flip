@@ -11,6 +11,22 @@ siguiente corte.
 
 ### Añadido
 
+- **Auto-update integrado (`updater.py`):** el aviso de versión nueva
+  (`GET /version/check`) informa del formato de instalación
+  (`install_kind`), si puede actualizarse solo (`can_self_update`) y la
+  ayuda para los formatos que no (`update_hint`). Nuevo
+  `POST /update/install` (con token, una sola actualización a la vez) que
+  descarga el asset de la release, **exige SHA-256 publicado** (campo
+  `digest` de la API o `SHA256SUMS.<formato>`) y verifica antes de
+  instalar: AppImage reemplaza el fichero en uso con `os.replace`
+  atómico; Windows descarga a `%LOCALAPPDATA%\CatFlip\updates` y deja un
+  `.cmd` que espera al proceso, reemplaza y relanza; **Flatpak nunca se
+  auto-reemplaza** (responde 409 con `flatpak update
+  io.github.lpardo303.CatFlip`, sin permisos nuevos en el manifiesto) y
+  `dev` avisa de `git pull`. El aviso del front gana el botón
+  **Actualizar** (o la ayuda/comando en Flatpak). `updater.py` viaja en
+  ambos specs de PyInstaller y el smoke de los tres bundles exige
+  `install_kind` real y `can_self_update=false` en Flatpak.
 - **Prueba de contraste WCAG AA de todas las paletas:**
   `tests/test_theme_contrast.py` lee los tokens del núcleo claro
   (`:root`) y oscuro (`[data-theme="dark"]` en `static/css/tokens.css`)

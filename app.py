@@ -8,6 +8,7 @@ import re
 import json
 import base64
 import secrets
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -21,6 +22,10 @@ import formats
 # Temas visuales (Aurora y Solar), libres para todos: /themes y
 # /themes/<id>.css, sin licencia ni gating
 import themes as themes_pkg
+
+# Auto-update: detección del formato, descarga, verificación e instalación
+# (Flatpak nunca se auto-reemplaza; ver updater.py).
+import updater
 
 # Conectores reales: lógica pura + driver opcional
 # (psycopg / boto3 / google-cloud-bigquery)
@@ -2297,6 +2302,7 @@ def version_check():
     dismissed = (request.args.get("dismissed") or "").strip()
     if update and dismissed and parse_version(dismissed) is not None:
         update = is_newer(latest, dismissed)
+    kind = updater.detect_install_kind()
     return jsonify({
         "current": current,
         "latest": latest,
@@ -2304,7 +2310,45 @@ def version_check():
         "published_at": release.get("published_at") if release else None,
         "update_available": update,
         "checked": release is not None,
+        "install_kind": kind,
+        "can_self_update": updater.can_self_update(kind),
+        "update_hint": updater.update_hint(kind),
     })
+
+
+# Una sola actualización a la vez (descarga + instalación).
+_UPDATE_LOCK = threading.Lock()
+
+
+@app.route("/update/install", methods=["POST"])
+def update_install():
+    """Descarga, verifica e instala la última release si hay una más nueva.
+
+    Solo AppImage y el `.exe` de Windows pueden reemplazarse solos; en
+    Flatpak la ruta responde 409 con las instrucciones para actualizar
+    desde fuera (el sandbox no puede tocar /app y no se pide ningún
+    permiso extra al manifiesto). Todo fallo es Best-effort: JSON con
+    `error` y estado accionable, sin dejar ficheros temporales.
+    """
+    data, error = _json_objeto(permitir_vacio=True)
+    if error:
+        return error
+    if not _UPDATE_LOCK.acquire(blocking=False):
+        return jsonify({"error": "Ya hay una actualización en curso."}), 409
+    try:
+        current = app_version()
+        release = _cached_release()
+        latest = release.get("tag_name") if release else None
+        if not (release and current and is_newer(latest, current)):
+            return jsonify({"error": "No hay ninguna actualización disponible."}), 409
+        kind = updater.detect_install_kind()
+        try:
+            resultado = updater.apply_update(release, kind)
+        except updater.UpdateError as e:
+            return jsonify({"error": str(e)}), e.status
+        return jsonify(resultado)
+    finally:
+        _UPDATE_LOCK.release()
 
 
 # ── CONECTORES REALES (libres para todos) ───────────────────────

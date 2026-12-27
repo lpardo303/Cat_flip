@@ -513,10 +513,38 @@ subir con `gh release upload --clobber`, y dejar en las notas los SHA-256
 anteriores y nuevos más la entrada del CHANGELOG. Nada de reemplazos
 silenciosos.
 
+## Auto-update integrado
+
+Al arrancar, la app consulta la última release de GitHub (`GET /version/check`)
+y, si es más nueva que `package.json`, muestra un aviso con el enlace a la
+release y el botón **Actualizar** cuando el formato puede hacerlo solo
+(`POST /update/install`). La lógica vive en `updater.py`:
+
+- **AppImage:** descarga `CatFlip-<ver>-x86_64.AppImage` en el mismo
+directorio del AppImage en uso (`$APPIMAGE`), verifica el SHA-256, le da
+permiso de ejecución y lo reemplaza con `os.replace` (atómico). El usuario
+reinicia la app para usar la versión nueva. Si la carpeta no es escribible,
+la ruta responde 409 con el motivo y no descarga nada.
+- **`.exe` de Windows:** descarga `CatFlip-<ver>-x64.exe` a
+`%LOCALAPPDATA%\CatFlip\updates`, verifica el SHA-256 y deja un `.cmd` que
+espera a que el proceso actual termine, reemplaza el ejecutable y relanza
+la nueva versión.
+- **Flatpak:** **no se auto-reemplaza**. El sandbox no puede escribir en
+`/app` y no se le añade ningún permiso: el aviso muestra el comando
+`flatpak update io.github.lpardo303.CatFlip` (o instalar el bundle nuevo) y
+el enlace a la release. `POST /update/install` responde 409 con esa ayuda.
+- **Desde el código (`dev`):** tampoco se actualiza sola; avisa de `git pull`.
+
+La verificación es obligatoria: el SHA-256 sale del campo `digest` de la API
+de GitHub o del `SHA256SUMS.<formato>` de la misma release; si no hay hash
+publicado, no se instala. El smoke de los tres formatos
+(`scripts/smoke_version_check.sh`) exige además que `/version/check`
+informe el `install_kind` real del bundle y que en Flatpak
+`can_self_update` sea `false`.
+
 ## Límites de esta iteración
 
 - **No publicado**: ni Flathub ni AppImageHub (la release de GitHub en tags
   sí se publica sola).
 - El `.exe` de Windows se **construye y firma en la CI** (no hay build
-  local posible fuera de un host Windows); el auto-update sigue en el
-  roadmap.
+  local posible fuera de un host Windows).

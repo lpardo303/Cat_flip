@@ -4,7 +4,7 @@
 # triplicado en el workflow.
 #
 # Uso:
-#   scripts/smoke_version_check.sh [--una-llamada] <url> [log_del_app] [versión]
+#   scripts/smoke_version_check.sh [--una-llamada] <url> [log_del_app] [versión] [formato]
 #
 #   --una-llamada     UNA sola petición, sin reintentos ni backoff. Lo usan los
 #                     jobs de PR (ver más abajo).
@@ -14,6 +14,11 @@
 #                     reintentar (reintentar solo vuelve a consultar a
 #                     GitHub, la versión ya la sabe el propio bundle). Si se
 #                     omite, solo se exige checked:true.
+#   formato           si se pasa (appimage|flatpak|windows), exige que
+#                     /version/check informe ese `install_kind` y que
+#                     `can_self_update` sea true solo en appimage/windows:
+#                     detecta un updater.py ausente del bundle o una
+#                     detección de Flatpak rota.
 #
 # Sale con 0 si el check pasa y con 1 si no (imprimiendo ::error::, que la
 # CI interpreta como anotación de error).
@@ -62,7 +67,30 @@ APPLOG="${2:-}"
 # CATFLIP_TOKEN para el bundle y para este script.
 AUTH_HEADER="X-Catflip-Token: ${CATFLIP_TOKEN:-}"
 EXPECT="${3:-}"
+FORMATO="${4:-}"
 RATE_URL="${SMOKE_RATE_URL:-https://api.github.com/rate_limit}"
+
+# Formato esperado en /version/check (auto-update). Ver cabecera.
+comprobar_formato() {
+  [ -n "$FORMATO" ] || return 0
+  if ! grep -Eq "\"install_kind\"[[:space:]]*:[[:space:]]*\"$FORMATO\"" /tmp/version.json 2>/dev/null; then
+    echo "::error::$URL no informa install_kind=$FORMATO — falta updater.py en el bundle o la detección de formato está rota"
+    if [ -n "$APPLOG" ]; then cat "$APPLOG" 2>/dev/null || true; fi
+    return 1
+  fi
+  if [ "$FORMATO" = "flatpak" ]; then
+    if ! grep -Eq '"can_self_update"[[:space:]]*:[[:space:]]*false' /tmp/version.json 2>/dev/null; then
+      echo "::error::$URL con install_kind=flatpak debe dar can_self_update=false (el Flatpak no se auto-reemplaza)"
+      return 1
+    fi
+  else
+    if ! grep -Eq '"can_self_update"[[:space:]]*:[[:space:]]*true' /tmp/version.json 2>/dev/null; then
+      echo "::error::$URL con install_kind=$FORMATO debe dar can_self_update=true"
+      return 1
+    fi
+  fi
+  return 0
+}
 
 # ¿Por qué este bundle no ve GitHub? Ver la cabecera.
 atribuir_fallo() {
@@ -104,7 +132,8 @@ if [ "$MODO" = "una" ]; then
     if [ -n "$APPLOG" ]; then cat "$APPLOG" 2>/dev/null || true; fi
     exit 1
   fi
-  echo "✓ /version/check checked:true${EXPECT:+ con current=$EXPECT} (una sola llamada)"
+  comprobar_formato || exit 1
+  echo "✓ /version/check checked:true${EXPECT:+ con current=$EXPECT}${FORMATO:+ · install_kind=$FORMATO} (una sola llamada)"
   exit 0
 fi
 
@@ -149,4 +178,5 @@ if [ "$OK" != 1 ]; then
   if [ -n "$APPLOG" ]; then cat "$APPLOG" 2>/dev/null || true; fi
   exit 1
 fi
+comprobar_formato || exit 1
 exit 0
