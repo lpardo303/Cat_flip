@@ -138,7 +138,7 @@
     --accent: #ff5414;
     --accent-hover: #e04407;
     --accent-contrast: #0c0d10;
-    --accent-text: #ff5414;   /* ≥5.2:1 sobre superficies oscuras */
+    --accent-text: #ff7040;   /* AA también sobre --accent-subtle en --bg-input */
     --accent-subtle: rgba(255,84,20,0.12);
     --accent-glow: rgba(255,84,20,0.35);
 
@@ -158,9 +158,9 @@
     --orange-bd:     rgba(240,128,48,0.32);
     --color-mutation:#f08030;
     --green:         #22c55e;
-    --red:           #ff4d4d;
-    --red-bg:        rgba(255,77,77,0.14);
-    --red-bd:        rgba(255,77,77,0.40);
+    --red:           #ff5c5c;   /* AA también sobre su tinte en --bg-input */
+    --red-bg:        rgba(255,92,92,0.10);
+    --red-bd:        rgba(255,92,92,0.40);
     --yellow:        #f59e0b;
 
     --logo-disc: var(--accent);

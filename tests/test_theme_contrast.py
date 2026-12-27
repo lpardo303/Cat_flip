@@ -1,11 +1,12 @@
-"""Contraste WCAG AA de los tokens de las cuatro paletas extra.
+"""Contraste WCAG AA de los tokens de todas las paletas (núcleo y extra).
 
 El gate axe comprueba el contraste de lo que se pinta en sus 19 superficies,
 pero no de combinaciones que hoy no aparecen en pantalla. Esta prueba lee
-los tokens de `themes/themes/<id>.css` (con los heredados de `:root` en
-`static/css/tokens.css`), resuelve `var()`, `color-mix(in srgb, …)` y el
-alfa de `rgba()` compuesto sobre cada superficie, y exige **AA de texto
-normal (≥4.5:1)** en:
+los tokens del núcleo (`:root` y `[data-theme="dark"]` en
+`static/css/tokens.css`) y de las cuatro paletas extra
+(`themes/themes/<id>.css`, con los heredados de `:root`), resuelve `var()`,
+`color-mix(in srgb, …)` y el alfa de `rgba()` compuesto sobre cada
+superficie, y exige **AA de texto normal (≥4.5:1)** en:
 
 - texto (`--text-primary`, `--text-secondary`, `--text-muted`,
   `--accent-text`) sobre todas las superficies;
@@ -30,8 +31,14 @@ ROOT = Path(__file__).resolve().parent.parent
 TOKENS_CSS = ROOT / "static" / "css" / "tokens.css"
 THEME_DIR = ROOT / "themes" / "themes"
 
+# Paletas del núcleo (clara y oscura) definidas en tokens.css.
+CORE_THEME_IDS = ("light", "dark")
+
 # Las cuatro paletas extra del selector (claras y oscuras).
-THEME_IDS = ("aurora", "solar", "aurora-dark", "solar-dark")
+EXTRA_THEME_IDS = ("aurora", "solar", "aurora-dark", "solar-dark")
+
+# Todas las paletas que la prueba revisa.
+THEME_IDS = CORE_THEME_IDS + EXTRA_THEME_IDS
 
 # Superficies opacas de fondo de texto (se resuelven por paleta).
 SURFACES = (
@@ -90,8 +97,19 @@ def _tokens(css, selector):
 
 
 def _env(theme_id):
-    """Tokens vigentes: :root de tokens.css + bloque del tema encima."""
-    env = _tokens(TOKENS_CSS.read_text(encoding="utf-8"), ':root, [data-theme="light"]')
+    """Tokens vigentes: :root + bloque del tema encima.
+
+    El núcleo claro es `:root`; el núcleo oscuro es `:root` con el bloque
+    `[data-theme="dark"]` de tokens.css encima; cada paleta extra es `:root`
+    con su bloque en themes/themes/<id>.css encima.
+    """
+    tokens_css = TOKENS_CSS.read_text(encoding="utf-8")
+    env = _tokens(tokens_css, ':root, [data-theme="light"]')
+    if theme_id == "light":
+        return env
+    if theme_id == "dark":
+        env.update(_tokens(tokens_css, '[data-theme="dark"]'))
+        return env
     css = (THEME_DIR / f"{theme_id}.css").read_text(encoding="utf-8")
     env.update(_tokens(css, f'[data-theme="{theme_id}"]'))
     return env
@@ -203,8 +221,9 @@ def entornos():
 
 
 def test_cubre_todas_las_paletas_extra_del_manifiesto():
-    """Si se añade una paleta extra, debe entrar en THEME_IDS."""
-    assert [t["id"] for t in themes.THEMES] == list(THEME_IDS)
+    """Si se añade una paleta extra, debe entrar en EXTRA_THEME_IDS."""
+    assert [t["id"] for t in themes.THEMES] == list(EXTRA_THEME_IDS)
+    assert THEME_IDS == CORE_THEME_IDS + EXTRA_THEME_IDS
 
 
 def test_contraste_wcag_del_ayudante():
