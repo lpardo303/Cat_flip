@@ -117,6 +117,31 @@ Asegúrate de tener **Python 3.10+** instalado en tu sistema.
 > Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
 > ```
 
+## 🔌 Servidor MCP (local, opcional)
+
+`mcp_server.py` expone Cat_flip por Model Context Protocol con transporte **stdio** (sin puerto ni red) para hosts como Claude Desktop, Cursor o VS Code. Usa las mismas operaciones, recetas y exportadores que la web y el CLI; las rutas quedan confinadas a `CATFLIP_MCP_ROOT` (por defecto, el directorio de trabajo del host) y el tamaño máximo es `CATFLIP_MAX_UPLOAD_MB` (200 MB por defecto).
+
+```bash
+pip install -r requirements.txt -r requirements-dev.txt   # incluye el SDK mcp
+```
+
+El host no hereda el entorno virtual: usa la **ruta absoluta** del intérprete que instaló `mcp` y `pandas`, no `python` a secas. Claude Desktop (`claude_desktop_config.json`) y Cursor (`mcp.json`) usan `mcpServers`:
+
+```json
+{
+  "mcpServers": {
+    "catflip": {
+      "type": "stdio",
+      "command": "/ruta/al/repo/.venv/bin/python",
+      "args": ["/ruta/al/repo/mcp_server.py"],
+      "env": {"CATFLIP_MCP_ROOT": "/ruta/a/mis/datos"}
+    }
+  }
+}
+```
+
+En VS Code (`.vscode/mcp.json`) la clave raíz es `servers` en vez de `mcpServers`, o se añade con `code --add-mcp '{"name":"catflip","command":"/ruta/al/repo/.venv/bin/python","args":["/ruta/al/repo/mcp_server.py"]}'`. Herramientas: `load_dataset`, `apply_operation`, `export_dataset`, `describe_dataset`, `preview_code` y `save_recipe`. Si faltan dependencias en el intérprete, el servidor escribe en stderr qué paquete falta y con qué intérprete instalarlo.
+
 ## 📦 Paquetes (AppImage y Flatpak)
 
 El core MIT se empaqueta en dos formatos **firmados con GPG** desde [`packaging/`](packaging/):
