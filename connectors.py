@@ -38,6 +38,32 @@ _REQUIRED_CONN = (
 _DEFAULT_PORT = 5432
 _MAX_IDENT = 63  # límite de identificador en Postgres
 _BATCH = 1000
+# Límites de filas para los conectores de ENTRADA (solo lectura). El valor
+# por defecto protege de traer tablas enormes sin querer; el máximo evita
+# que una petición intente cargar millones de filas en memoria. Se le pide
+# al origen `limit + 1` filas para saber si quedaron más (`truncated`).
+DEFAULT_IMPORT_LIMIT = 1000
+MAX_IMPORT_LIMIT = 100000
+
+
+def clean_import_limit(value):
+    """Valida el límite de filas de una importación (1..MAX, default 1000)."""
+    if value in (None, ""):
+        return DEFAULT_IMPORT_LIMIT
+    if isinstance(value, bool):
+        raise ConnectorError("El límite de filas debe ser un número entero.")
+    if isinstance(value, str):
+        text = value.strip()
+        if not text.isdigit():
+            raise ConnectorError("El límite de filas debe ser un número entero.")
+        value = int(text)
+    if not isinstance(value, int):
+        raise ConnectorError("El límite de filas debe ser un número entero.")
+    if not 1 <= value <= MAX_IMPORT_LIMIT:
+        raise ConnectorError(
+            f"El límite de filas debe estar entre 1 y {MAX_IMPORT_LIMIT}."
+        )
+    return value
 
 
 class ConnectorError(Exception):
@@ -258,6 +284,50 @@ def export_to_postgres(df, params, table, schema="public", mode="replace"):
 
 
 
+# ── Importación desde Postgres (solo lectura) ─────────────────────────
+def import_from_postgres(params, table, schema="public", limit=DEFAULT_IMPORT_LIMIT):
+    """Lee `schema.table` con un SELECT limitado y devuelve (df, info).
+
+    Seguridad: la transacción se marca `read_only = True` en el servidor
+    (Postgres rechaza cualquier escritura aunque el usuario tenga permisos),
+    el identificador va comillado con :func:`quote_ident` y el límite viaja
+    como parámetro ``%s``. Se pide `limit + 1` filas para informar si el
+    resultado quedó truncado.
+    """
+    limit = clean_import_limit(limit)
+    target = qualified_name(table, schema)
+    psycopg = _load_psycopg()
+    sql = f"SELECT * FROM {target} LIMIT %s"
+    try:
+        with psycopg.connect(**params) as conn:
+            # Solo lectura a nivel de sesión: un fallo de permisos o un
+            # cambio futuro en esta función no podría escribir nada.
+            conn.read_only = True
+            with conn.cursor() as cur:
+                cur.execute(sql, (limit + 1,))
+                rows = cur.fetchall() or []
+                description = cur.description or []
+    except Exception as exc:
+        raise ConnectorError(
+            f"No se pudo leer de Postgres: {_mask(exc, params.get('password'))}"
+        ) from exc
+
+    truncated = len(rows) > limit
+    rows = rows[:limit]
+    columns = [getattr(d, "name", None) or d[0] for d in description]
+    df = pd.DataFrame([tuple(r) for r in rows], columns=columns)
+    return df, {
+        "success": True,
+        "schema": schema or "public",
+        "table": table,
+        "limit": limit,
+        "rows": int(df.shape[0]),
+        "columns": int(df.shape[1]),
+        "truncated": truncated,
+        "read_only": True,
+    }
+
+
 # ── S3 ──────────────────────────────────────────────────────────────────
 # Mismo patrón que Postgres: driver opcional perezoso, parámetros limpios,
 # secretos nunca concatenados ni reflejados y claves de objeto sin path
@@ -356,22 +426,22 @@ def clean_s3_params(payload):
     return params
 
 
-def s3_object_key(prefix, filename):
+def s3_object_key(prefix, filename, label="ruta destino"):
     """Clave final del objeto: `prefijo/archivo.csv` sin traversal ni NUL."""
     if not isinstance(filename, str) or not filename.strip():
-        raise ConnectorError("Falta el campo obligatorio «ruta destino» (key).")
+        raise ConnectorError(f"Falta el campo obligatorio «{label}» (key).")
     if "\x00" in filename:
-        raise ConnectorError("La ruta destino no puede contener caracteres nulos.")
+        raise ConnectorError(f"La {label} no puede contener caracteres nulos.")
     name = "/".join(
         seg for seg in filename.strip().strip("/").split("/") if seg and seg != "."
     )
     if not name:
-        raise ConnectorError("La ruta destino no puede estar vacía.")
+        raise ConnectorError(f"La {label} no puede estar vacía.")
     if ".." in name.split("/"):
-        raise ConnectorError("La ruta destino no puede contener «..».")
+        raise ConnectorError(f"La {label} no puede contener «..».")
     if len(name) > _MAX_KEY:
         raise ConnectorError(
-            f"La ruta destino no puede superar {_MAX_KEY} caracteres."
+            f"La {label} no puede superar {_MAX_KEY} caracteres."
         )
     prefix = (prefix or "").strip().strip("/")
     return f"{prefix}/{name}" if prefix else name
@@ -459,6 +529,65 @@ def export_to_s3(df, params, key, mode="overwrite"):
         "rows": int(df.shape[0]),
         "columns": len(names),
         "bytes": len(data),
+    }
+
+
+_S3_IMPORT_EXTS = (".csv", ".tsv", ".json", ".parquet")
+
+
+def import_from_s3(params, key, limit=DEFAULT_IMPORT_LIMIT):
+    """Descarga un objeto S3 y lo convierte en DataFrame (solo GET).
+
+    Solo se llama a `get_object`: nunca se escribe ni se borra nada en el
+    bucket. Formatos: CSV/TSV (coma o tabulador), JSON (orientación
+    detectada por pandas) y Parquet. El CSV/TSV se lee con `nrows=limit+1`
+    para no descargar más filas de las necesarias en memoria; el resto se
+    recorta tras interpretarlo. Devuelve (df, info) con `truncated`.
+    """
+    limit = clean_import_limit(limit)
+    object_key = s3_object_key(params.get("prefix"), key, label="ruta del objeto")
+    basename = object_key.rsplit("/", 1)[-1]
+    ext = "." + basename.rsplit(".", 1)[-1].lower() if "." in basename else ""
+    if ext not in _S3_IMPORT_EXTS:
+        raise ConnectorError(
+            "S3 solo puede importar objetos .csv, .tsv, .json o .parquet "
+            f"(recibido: {ext or 'sin extensión'})."
+        )
+    try:
+        client = _s3_client(params)
+        obj = client.get_object(Bucket=params["bucket"], Key=object_key)
+        body = obj["Body"].read()
+        if hasattr(obj["Body"], "close"):
+            obj["Body"].close()
+    except Exception as exc:
+        raise ConnectorError(
+            f"No se pudo leer de S3: {_s3_mask(exc, params)}"
+        ) from exc
+    try:
+        if ext == ".csv":
+            df = pd.read_csv(io.BytesIO(body), sep=",", nrows=limit + 1)
+        elif ext == ".tsv":
+            df = pd.read_csv(io.BytesIO(body), sep="\t", nrows=limit + 1)
+        elif ext == ".parquet":
+            df = pd.read_parquet(io.BytesIO(body))
+        else:
+            df = pd.read_json(io.BytesIO(body))
+    except Exception as exc:
+        raise ConnectorError(
+            f"No se pudo interpretar el objeto S3 como {ext}: {_s3_mask(exc, params)}"
+        ) from exc
+    truncated = len(df) > limit
+    if truncated:
+        df = df.head(limit).copy()
+    return df, {
+        "success": True,
+        "bucket": params["bucket"],
+        "key": object_key,
+        "limit": limit,
+        "rows": int(df.shape[0]),
+        "columns": int(df.shape[1]),
+        "truncated": truncated,
+        "read_only": True,
     }
 
 
@@ -676,3 +805,60 @@ def export_to_bigquery(df, params, table, mode="replace"):
         "rows": int(df.shape[0]),
         "columns": len(names),
     }
+
+# ── Importación desde BigQuery (solo lectura) ─────────────────────────
+_BQ_PROJECT_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$")
+
+
+def import_from_bigquery(params, table, limit=DEFAULT_IMPORT_LIMIT):
+    """Lee `project.dataset.table` con un SELECT limitado (solo lectura).
+
+    Solo se ejecuta `client.query` con un SELECT construido a partir de
+    identificadores ya validados (nunca SQL libre del usuario): no se carga
+    ni se modifica ninguna tabla. Para que las credenciales sean de solo
+    lectura, usa una cuenta de servicio con el rol `BigQuery Data Viewer`.
+    Se pide `limit + 1` filas para informar si quedó truncado.
+    """
+    limit = clean_import_limit(limit)
+    if not isinstance(table, str) or not table.strip():
+        raise ConnectorError("Falta el campo obligatorio «tabla» (table).")
+    table = table.strip()
+    if not _BQ_FIELD_RE.match(table):
+        raise ConnectorError(
+            "La tabla no es válida: de 1 a 1024 caracteres, letras, "
+            "dígitos y guiones bajos, empezando por letra o guion bajo."
+        )
+    if not _BQ_PROJECT_RE.match(params["project"]):
+        raise ConnectorError(
+            "El proyecto no es válido para importar: usa solo letras, "
+            "dígitos, puntos, guiones y dos puntos."
+        )
+    bigquery, service_account = _load_bigquery()
+    full_name = f"{params['project']}.{params['dataset']}.{table}"
+    sql = f"SELECT * FROM `{full_name}` LIMIT {limit + 1}"
+    try:
+        client = _bq_client(params, bigquery, service_account)
+        job = client.query(sql)
+        result = job.result()
+        df = result.to_dataframe()
+    except Exception as exc:
+        raise ConnectorError(
+            f"No se pudo leer de BigQuery: {_bq_mask(exc, params)}"
+        ) from exc
+    if df is None:
+        df = pd.DataFrame()
+    truncated = len(df) > limit
+    if truncated:
+        df = df.head(limit).copy()
+    return df, {
+        "success": True,
+        "project": params["project"],
+        "dataset": params["dataset"],
+        "table": table,
+        "limit": limit,
+        "rows": int(df.shape[0]),
+        "columns": int(df.shape[1]),
+        "truncated": truncated,
+        "read_only": True,
+    }
+

@@ -297,6 +297,8 @@ async function initThemes() {
   // servidor anuncie al menos uno.
   const pgSection = document.getElementById('pg-section');
   if (pgSection) pgSection.hidden = connectors.length === 0;
+  const pgImportSection = document.getElementById('pg-import-section');
+  if (pgImportSection) pgImportSection.hidden = connectors.length === 0;
   if (themeOrder().indexOf(themeMode) === -1) themeMode = 'auto';
   preloadThemeCss();
   buildThemeMenu();

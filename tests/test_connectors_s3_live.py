@@ -121,3 +121,21 @@ def test_bucket_inexistente_enmascara_las_credenciales():
     assert "No se pudo conectar a S3" in mensaje
     assert params["aws_secret_access_key"] not in mensaje
     assert params["aws_access_key_id"] not in mensaje
+
+
+def test_import_s3_csv_con_limite_real(bucket):
+    """Importa el CSV real subido antes, solo con GetObject y respetando el límite."""
+    df, info = C.import_from_s3(C.clean_s3_params({**_PARAMS, "prefix": "informes"}), "gatos.csv", limit=2)
+    assert list(df.columns) == ["id", "nombre", "peso_kg"]
+    assert len(df) == 2
+    assert df["nombre"].tolist() == ["gato negro", "gato 'naranja'"]
+    assert info == {
+        "success": True,
+        "bucket": bucket,
+        "key": "informes/gatos.csv",
+        "limit": 2,
+        "rows": 2,
+        "columns": 3,
+        "truncated": True,
+        "read_only": True,
+    }

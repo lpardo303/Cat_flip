@@ -39,14 +39,27 @@ from connectors import test_bq_connection as bq_probe
 
 
 # ── Driver falso (doble de google-cloud-bigquery) ─────────────────────
+class FakeRowIterator:
+    """Doble de RowIterator: lo único que usamos es `to_dataframe()`."""
+
+    def __init__(self, dataframe):
+        self.dataframe = dataframe
+
+    def to_dataframe(self):
+        return self.dataframe.copy()
+
+
 class FakeQueryJob:
-    def __init__(self, error=None):
+    def __init__(self, error=None, dataframe=None):
         self.error = error
+        self.dataframe = dataframe
 
     def result(self):
         if self.error is not None:
             raise self.error
-        return []
+        if self.dataframe is None:
+            return []
+        return FakeRowIterator(self.dataframe)
 
 
 class FakeLoadJob:
@@ -63,17 +76,18 @@ class FakeLoadJob:
 class FakeBQClient:
     """Doble de `bigquery.Client`: registra llamadas y simula fallos."""
 
-    def __init__(self, query_error=None, load_error=None, table_exists=True):
+    def __init__(self, query_error=None, load_error=None, table_exists=True, query_df=None):
         self.project = "mi-proyecto-42"
         self.location = None
         self.query_error = query_error
         self.load_error = load_error
         self.table_exists = table_exists
+        self.query_df = query_df
         self.calls = []
 
     def query(self, sql, **kwargs):
         self.calls.append(("query", sql))
-        return FakeQueryJob(self.query_error)
+        return FakeQueryJob(self.query_error, self.query_df)
 
     def get_table(self, destination):
         self.calls.append(("get_table", destination))
@@ -437,3 +451,119 @@ def test_export_bigquery_end_to_end(client, fake_bq):
     assert data["dataset"] == "analytics"
     assert data["table"] == "empleados_limpios"
     assert fake.fake_client.job_config.write_disposition == "WRITE_APPEND"
+
+
+# ── Importación desde BigQuery (solo SELECT y con límite) ─────────────
+def test_import_bq_query_limitada_y_solo_lectura(fake_bq):
+    df_origen = pd.DataFrame({"id": [1, 2, 3], "nombre": ["Ana", "Luis", "Marta"]})
+    fake = fake_bq(FakeBQClient(query_df=df_origen))
+    df, info = connectors.import_from_bigquery(bq_params(), "empleados", limit=2)
+    assert df.to_dict("records") == [
+        {"id": 1, "nombre": "Ana"},
+        {"id": 2, "nombre": "Luis"},
+    ]
+    assert info == {
+        "success": True,
+        "project": "mi-proyecto-42",
+        "dataset": "analytics",
+        "table": "empleados",
+        "limit": 2,
+        "rows": 2,
+        "columns": 2,
+        "truncated": True,
+        "read_only": True,
+    }
+    # Solo se llama a query con un SELECT limitado; nunca a load/delete
+    assert fake.fake_client.calls == [
+        ("query", "SELECT * FROM `mi-proyecto-42.analytics.empleados` LIMIT 3")
+    ]
+    assert all(c[0] == "query" for c in fake.fake_client.calls)
+
+
+def test_import_bq_sin_truncar(fake_bq):
+    fake_bq(FakeBQClient(query_df=pd.DataFrame({"a": [1]})))
+    df, info = connectors.import_from_bigquery(bq_params(), "t", limit=10)
+    assert len(df) == 1
+    assert info["truncated"] is False and info["limit"] == 10
+
+
+def test_import_bq_valida_tabla_proyecto_y_limite(fake_bq):
+    fake = fake_bq(FakeBQClient(query_df=pd.DataFrame({"a": [1]})))
+    with pytest.raises(ConnectorError, match="tabla"):
+        connectors.import_from_bigquery(bq_params(), "   ")
+    with pytest.raises(ConnectorError, match="tabla no es válida"):
+        connectors.import_from_bigquery(bq_params(), "tabla con espacio")
+    with pytest.raises(ConnectorError, match="tabla no es válida"):
+        connectors.import_from_bigquery(bq_params(), "t`; drop table x; --")
+    with pytest.raises(ConnectorError, match="proyecto no es válido"):
+        connectors.import_from_bigquery({**bq_params(), "project": "p`; drop"}, "t")
+    for bad in (0, connectors.MAX_IMPORT_LIMIT + 1):
+        with pytest.raises(ConnectorError, match="límite de filas"):
+            connectors.import_from_bigquery(bq_params(), "t", limit=bad)
+    assert fake.fake_client.calls == []  # nada llegó al SDK
+
+
+def test_import_bq_con_cuenta_de_servicio_y_location(fake_bq):
+    fake = fake_bq(FakeBQClient(query_df=pd.DataFrame({"a": [1]})))
+    connectors.import_from_bigquery(
+        clean_bq_params(bq_params(location="EU", credentials=sa_key())), "t"
+    )
+    kwargs = fake.client_calls[0]
+    assert kwargs["location"] == "EU"
+    assert kwargs["credentials"] == "creds:etl@mi-proyecto-42.iam.gserviceaccount.com"
+
+
+def test_import_bq_error_enmascara_clave_privada(fake_bq):
+    key = sa_key()
+    fake_bq(FakeBQClient(query_error=RuntimeError(f"403 con {key['private_key']}")))
+    with pytest.raises(ConnectorError) as excinfo:
+        connectors.import_from_bigquery(clean_bq_params(bq_params(credentials=key)), "t")
+    msg = str(excinfo.value)
+    assert "No se pudo leer de BigQuery" in msg
+    assert "S3CR3T" not in msg and "***" in msg
+
+
+def test_import_bq_sin_driver_error_accionable(monkeypatch):
+    monkeypatch.setitem(sys.modules, "google.cloud.bigquery", None)
+    with pytest.raises(ConnectorError, match="requirements-connectors.txt"):
+        connectors.import_from_bigquery(bq_params(), "t")
+
+
+def test_import_bq_endpoint_carga_dataset_y_resetea_estado(client, fake_bq):
+    fake = fake_bq(FakeBQClient(query_df=pd.DataFrame({"id": [1, 2, 3], "nombre": ["Ana", "Luis", "Marta"]})))
+    app_module.op_history = [{"op": "trim", "params": {}}]
+    app_module.schema_rules = [{"column": "x", "rule": "not_null"}]
+    resp = client.post(
+        "/connectors/bigquery/import",
+        json=bq_params(table="empleados", limit=2),
+    )
+    assert resp.status_code == 200, resp.get_json()
+    data = resp.get_json()
+    assert data["success"] is True
+    assert data["source"] == "bigquery"
+    assert data["name"] == "BigQuery · mi-proyecto-42.analytics.empleados"
+    assert data["rows"] == 2 and data["columns"] == 2
+    assert data["limit"] == 2 and data["truncated"] is True and data["read_only"] is True
+    assert data["data"]["columns"] == ["id", "nombre"]
+    assert "# Cargado desde BigQuery: mi-proyecto-42.analytics.empleados" in data["code"]
+    assert list(app_module.current_df.columns) == ["id", "nombre"]
+    assert len(app_module.history) == 1
+    assert app_module.op_history == []
+    assert app_module.schema_rules == []
+    assert fake.fake_client.calls == [
+        ("query", "SELECT * FROM `mi-proyecto-42.analytics.empleados` LIMIT 3")
+    ]
+
+
+def test_import_bq_endpoint_valida_limite_y_sin_datos(client, fake_bq):
+    fake = fake_bq(FakeBQClient(query_df=pd.DataFrame({"a": [1]})))
+    resp = client.post(
+        "/connectors/bigquery/import", json=bq_params(table="empleados", limit=0)
+    )
+    assert resp.status_code == 400
+    assert "límite de filas" in resp.get_json()["error"]
+    resp = client.post("/connectors/bigquery/import", json=bq_params())
+    assert resp.status_code == 400
+    assert "tabla" in resp.get_json()["error"]
+    assert app_module.current_df is None
+    assert fake.fake_client.calls == []
