@@ -11,6 +11,18 @@ siguiente corte.
 
 ### Añadido
 
+- **Compuerta de calidad en exportación y destinos:** las reglas de esquema
+  activas bloquean `POST /export` y los envíos reales a destino
+  (`/connectors/{postgres,s3,bigquery}/export`) mientras haya celdas
+  incumplidas, devolviendo 409 con `code: "quality_gate"` y el reporte
+  (`total`, `counts`, `violations`, `rules`). El frontend muestra un modal
+  con el conteo por columna/regla y una muestra de celdas, y permite
+  **continuar de todos modos** con `{"force": true}` (solo booleano JSON;
+  la descarga forzada lleva cabecera `X-Catflip-Quality-Override` y el
+  conector responde `quality_override: true`). La simulación de destinos
+  demo (Snowflake/Webhook) usa la misma compuerta. Tests de API, variantes
+  de `force`, ausencia de escritura al destino bloqueado y sin reglas o sin
+  violaciones.
 - **Editar recetas guardadas en la biblioteca local:** nuevo
   `PUT /recipes/<id>` (`recipes.update_recipe`) y botón *Editar* en cada
   receta guardada para cambiar nombre, descripción y/o pasos (`recipe`
