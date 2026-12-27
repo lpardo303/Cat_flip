@@ -100,12 +100,25 @@ def test_detecta_flatpak_por_flatpak_id_y_manda_sobre_appimage():
 def test_detecta_appimage_solo_si_esta_congelado():
     assert updater.detect_install_kind(
         environ={"APPIMAGE": "/home/u/CatFlip.AppImage"}, platform_name="linux",
-        frozen=True, exists=lambda p: False,
+        frozen=True, exists=lambda p: False, exe_path="/tmp/.mount_x/usr/bin/CatFlip/CatFlip",
     ) == "appimage"
     # Regresión: $APPIMAGE heredado de otro AppImage en desarrollo → dev.
     assert updater.detect_install_kind(
         environ={"APPIMAGE": "/home/u/freebuff.appimage"}, platform_name="linux",
-        frozen=False, exists=lambda p: False,
+        frozen=False, exists=lambda p: False, exe_path="/home/u/Cat_flip/.venv/bin/python",
+    ) == "dev"
+
+
+def test_detecta_appimage_extraido_sin_appimage():
+    """El smoke de CI lanza AppRun extraído, sin $APPIMAGE exportado."""
+    assert updater.detect_install_kind(
+        environ={}, platform_name="linux", frozen=True, exists=lambda p: False,
+        exe_path="/tmp/scratch/squashfs-root/usr/bin/CatFlip/CatFlip",
+    ) == "appimage"
+    # El onedir suelto de dist/CatFlip no es un AppImage
+    assert updater.detect_install_kind(
+        environ={}, platform_name="linux", frozen=True, exists=lambda p: False,
+        exe_path="/repo/dist/CatFlip/CatFlip",
     ) == "dev"
 
 

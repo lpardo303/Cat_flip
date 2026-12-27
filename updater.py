@@ -52,12 +52,26 @@ class UpdateError(Exception):
 
 
 # ── Detección del formato ───────────────────────────────────────────────
-def detect_install_kind(environ=None, platform_name=None, exists=None, frozen=None):
+def _exe_parece_appimage(exe_path):
+    """True si el ejecutable vive en el AppDir de un AppImage.
+
+    Cubre el AppImage montado (`/tmp/.mount_…/usr/bin/CatFlip/CatFlip`, con
+    `$APPIMAGE`) y el extraído (`squashfs-root/usr/bin/CatFlip/CatFlip`,
+    como lo lanza el smoke en CI y en `--appimage-extract-and-run`), donde
+    el runtime no exporta `$APPIMAGE`. El onedir suelto de `dist/CatFlip`
+    o el binario del Flatpak no tienen ese sufijo.
+    """
+    return "/usr/bin/catflip/" in (exe_path or "").replace("\\", "/").lower()
+
+
+def detect_install_kind(environ=None, platform_name=None, exists=None, frozen=None,
+                        exe_path=None):
     """Formato de esta instalación: flatpak | appimage | windows | dev."""
     env = os.environ if environ is None else environ
     sysname = sys.platform if platform_name is None else platform_name
     exists = os.path.exists if exists is None else exists
     frozen = getattr(sys, "frozen", False) if frozen is None else frozen
+    exe_path = getattr(sys, "executable", "") if exe_path is None else exe_path
     # El sandbox del Flatpak crea /.flatpak-info y exporta FLATPAK_ID; se
     # comprueba ANTES que $APPIMAGE (no debería coexistir, pero manda el
     # sandbox: dentro de Flatpak nunca se reemplaza nada).
@@ -66,7 +80,7 @@ def detect_install_kind(environ=None, platform_name=None, exists=None, frozen=No
     # Solo un binario congelado dentro de un AppImage es AppImage: en
     # desarrollo `$APPIMAGE` puede venir heredado de otro AppImage (p. ej.
     # lanzar la app desde un editor empaquetado así) y no somos ese paquete.
-    if frozen and env.get("APPIMAGE"):
+    if frozen and (env.get("APPIMAGE") or _exe_parece_appimage(exe_path)):
         return "appimage"
     if sysname.startswith("win") and frozen:
         return "windows"
