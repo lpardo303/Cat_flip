@@ -281,6 +281,7 @@ try {
     results.push({ label: 'temas-extra', violations: [], error: '/themes sin temas' });
     failures += 1;
   } else {
+    const EXPECTED_BASE = { aurora: '#f6f4fc', solar: '#fdf9f2' };
     for (const t of temas.themes) {
       await page.evaluate(async (id) => {
         themeMode = id;
@@ -294,14 +295,26 @@ try {
           setTimeout(resolve, 3000);
         });
       }, t.id);
-      const applied = await page.evaluate(id => ({
-        mode: document.documentElement.getAttribute('data-theme-mode') === id,
-        theme: document.documentElement.getAttribute('data-theme') === id,
-        css: !!(document.getElementById('extra-theme-css') || {}).sheet,
-      }), t.id);
-      if (!applied.mode || !applied.theme || !applied.css) {
+      // Espera a que la paleta real esté aplicada (no basta con que exista
+      // el <link>: un 403 deja sheet con 0 reglas y la paleta base intacta).
+      await page.waitForFunction(
+        exp => getComputedStyle(document.documentElement).getPropertyValue('--base').trim() === exp,
+        EXPECTED_BASE[t.id], { timeout: 3000 },
+      ).catch(() => {});
+      const applied = await page.evaluate(id => {
+        const link = document.getElementById('extra-theme-css');
+        const rules = link && link.sheet ? link.sheet.cssRules.length : 0;
+        return {
+          mode: document.documentElement.getAttribute('data-theme-mode') === id,
+          theme: document.documentElement.getAttribute('data-theme') === id,
+          rules,
+          base: getComputedStyle(document.documentElement).getPropertyValue('--base').trim(),
+        };
+      }, t.id);
+      if (!applied.mode || !applied.theme || applied.rules === 0 ||
+          applied.base !== EXPECTED_BASE[t.id]) {
         console.log(`tema ${t.name}: FALLO — no aplicó (${JSON.stringify(applied)})`);
-        results.push({ label: `tema-${t.id}`, violations: [], error: 'tema no aplicado' });
+        results.push({ label: `tema-${t.id}`, violations: [], error: `tema no aplicado: ${JSON.stringify(applied)}` });
         failures += 1;
       } else {
         await runAxe(page, `tema ${t.name}`);

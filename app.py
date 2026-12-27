@@ -70,7 +70,9 @@ MAX_UPLOAD_MB = max(1, int(os.environ.get("CATFLIP_MAX_UPLOAD_MB", "200") or 200
 app.config["MAX_CONTENT_LENGTH"] = MAX_UPLOAD_MB * 1024 * 1024
 
 _LOCAL_HOSTNAMES = {"localhost", "127.0.0.1", "::1"}
-_RUTAS_SIN_TOKEN = {"index", "static"}
+# `theme_css` se sirve a un <link rel="stylesheet"> del front, que no puede
+# mandar la cabecera X-Catflip-Token: sin esto Aurora/Solar nunca cargaban.
+_RUTAS_SIN_TOKEN = {"index", "static", "theme_css"}
 
 
 def _host_name(host_header):
