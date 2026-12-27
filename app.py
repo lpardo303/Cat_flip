@@ -1477,6 +1477,41 @@ def recipes_delete(recipe_id):
     return jsonify({"success": True, "deleted": recipe_id, **recipes.library()})
 
 
+# ── Compuerta de calidad (reglas de esquema → salida) ───────────────────
+# Las reglas de esquema bloquean /export y los envíos reales a destino
+# mientras haya celdas incumplidas: 409 con el reporte (total, counts,
+# violations, rules). El cliente puede repetir con {"force": true} para
+# continuar bajo su responsabilidad; solo el booleano JSON true salta.
+_QUALITY_GATE_STATUS = 409
+
+
+def _quality_gate_error():
+    """Respuesta 409 con el reporte si las reglas bloquean la salida, o None."""
+    if current_df is None or not schema_rules:
+        return None
+    result = validate_schema(current_df, schema_rules)
+    if result["total"] == 0:
+        return None
+    total = result["total"]
+    verbo = "celda incumple" if total == 1 else "celdas incumplen"
+    return jsonify({
+        "error": (
+            f"Compuerta de calidad: {total} {verbo} las reglas de esquema. "
+            "Corrige los datos o repite con «force» para continuar con aviso."
+        ),
+        "code": "quality_gate",
+        "rules": schema_rules,
+        "total": total,
+        "counts": result["counts"],
+        "violations": result["violations"],
+    }), _QUALITY_GATE_STATUS
+
+
+def _quality_force(data):
+    """Solo el booleano JSON true autoriza a saltar la compuerta."""
+    return data.get("force") is True
+
+
 @app.route("/export", methods=["POST"])
 def export():
     global current_df
@@ -1486,6 +1521,11 @@ def export():
     data, error = _json_objeto()
     if error:
         return error
+    forced = _quality_force(data)
+    if not forced:
+        gate = _quality_gate_error()
+        if gate:
+            return gate
     fmt = data.get("format", "xlsx")
     if not isinstance(fmt, str):
         fmt = "csv"
@@ -1524,12 +1564,15 @@ def export():
         ext = "csv"
     
     buf.seek(0)
-    return send_file(
+    resp = send_file(
         buf,
         mimetype=mimetype,
         as_attachment=True,
-        download_name=f"{filename}.{ext}"
+        download_name=f"{filename}.{ext}",
     )
+    if forced:
+        resp.headers["X-Catflip-Quality-Override"] = "1"
+    return resp
 
 
 # ── Export SQL: DDL + INSERT (F3.4 ampliación) ────────────────────────
@@ -2616,6 +2659,11 @@ def connectors_postgres_export():
     data, error = _json_objeto(permitir_vacio=True)
     if error:
         return error
+    forced = _quality_force(data)
+    if not forced:
+        gate = _quality_gate_error()
+        if gate:
+            return gate
     try:
         params = clean_conn_params(data)
         table = data.get("table")
@@ -2630,6 +2678,8 @@ def connectors_postgres_export():
         )
     except ConnectorError as e:
         return jsonify({"error": str(e)}), e.status
+    if forced:
+        result["quality_override"] = True
     return jsonify(result)
 
 
@@ -2653,6 +2703,11 @@ def connectors_s3_export():
     data, error = _json_objeto(permitir_vacio=True)
     if error:
         return error
+    forced = _quality_force(data)
+    if not forced:
+        gate = _quality_gate_error()
+        if gate:
+            return gate
     try:
         params = clean_s3_params(data)
         result = export_to_s3(
@@ -2660,6 +2715,8 @@ def connectors_s3_export():
         )
     except ConnectorError as e:
         return jsonify({"error": str(e)}), e.status
+    if forced:
+        result["quality_override"] = True
     return jsonify(result)
 
 
@@ -2683,6 +2740,11 @@ def connectors_bigquery_export():
     data, error = _json_objeto(permitir_vacio=True)
     if error:
         return error
+    forced = _quality_force(data)
+    if not forced:
+        gate = _quality_gate_error()
+        if gate:
+            return gate
     try:
         params = clean_bq_params(data)
         table = data.get("table")
@@ -2693,6 +2755,8 @@ def connectors_bigquery_export():
         )
     except ConnectorError as e:
         return jsonify({"error": str(e)}), e.status
+    if forced:
+        result["quality_override"] = True
     return jsonify(result)
 
 

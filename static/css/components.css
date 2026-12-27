@@ -2290,6 +2290,32 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* Compuerta de calidad — reporte de violaciones antes de exportar/enviar */
+  .qg-body {
+    display: grid;
+    gap: 0.45rem;
+    margin-bottom: 0.6rem;
+    font-size: 0.78rem;
+    max-height: 320px;
+    overflow-y: auto;
+  }
+  .qg-body p { margin: 0; }
+  .qg-sample-title {
+    margin-top: 0.25rem !important;
+    color: var(--text2);
+    font-size: 0.72rem;
+  }
+  .qg-sample li { color: var(--text2); }
+  .qg-note {
+    margin-top: 0.25rem !important;
+    padding: 0.45rem 0.55rem;
+    border: 1px solid var(--orange-bd, var(--border));
+    border-radius: var(--radius2);
+    background: var(--surface2);
+    color: var(--text2);
+    font-size: 0.74rem;
+  }
+
   @media (max-width: 640px) {
     .sv-form-row { flex-direction: column; align-items: stretch; gap: 0.2rem; }
   }

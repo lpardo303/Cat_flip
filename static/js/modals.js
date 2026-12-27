@@ -487,19 +487,86 @@ function askFilename(message, fallback) {
   }
 }
 
-async function exportData(fmt) {
-  showLoading();
+async function exportData(fmt, force) {
   const filename = askFilename('Nombre del archivo (sin extensión):', 'resultado');
+  await doExport(fmt, filename, force === true);
+}
+
+async function doExport(fmt, filename, force) {
+  showLoading();
   try {
-    const res = await fetch('/export', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({format:fmt, filename}) });
+    const res = await fetch('/export', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({format:fmt, filename, force:force}) });
     hideLoading();
+    if (res.status === 409) {
+      const data = await res.json().catch(() => ({}));
+      if (data.code === 'quality_gate') {
+        showQualityGate(data, 'Exportar de todos modos', () => doExport(fmt, filename, true));
+        return;
+      }
+      toast(data.error || 'Error al exportar', 'error');
+      return;
+    }
     if (!res.ok) { toast('Error al exportar', 'error'); return; }
     const blob = await res.blob();
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a'); a.href=url; a.download=filename+'.'+fmt; a.click();
     URL.revokeObjectURL(url);
-    toast('Exportado como ' + filename + '.' + fmt);
+    toast(force ? 'Exportado con avisos de calidad: ' + filename + '.' + fmt
+                : 'Exportado como ' + filename + '.' + fmt);
   } catch(e) { hideLoading(); toast('Error al exportar', 'error'); }
+}
+
+// ── COMPUERTA DE CALIDAD — reporte de violaciones antes de exportar/enviar ─
+// El backend responde 409 `quality_gate` con total/counts/violations cuando
+// las reglas de esquema bloquean la salida. El modal muestra el reporte y
+// ofrece continuar bajo responsabilidad (fuerza la petición con force:true).
+let qgAction = null;
+
+function showQualityGate(data, continueLabel, onContinue) {
+  qgAction = typeof onContinue === 'function' ? onContinue : null;
+  const total = data.total || 0;
+  const counts = (data.counts || []).map(c =>
+    '<li><strong>' + escapeHtml(c.column) + '</strong> · ' +
+    (SV_RULE_LABELS[c.rule] || escapeHtml(c.rule)) + ': ' +
+    '<span class="sv-count">' + c.count + '</span></li>').join('');
+  const sampleList = (data.violations || []).slice(0, 20).map(v =>
+    '<li>fila ' + (v.row + 1) + ' · <strong>' + escapeHtml(v.column) + '</strong> · ' +
+    (SV_RULE_LABELS[v.rule] || escapeHtml(v.rule)) + '</li>').join('');
+  const shown = Math.min(20, (data.violations || []).length);
+  document.getElementById('qg-body').innerHTML =
+    '<p class="sv-bad">' + total +
+    (total === 1 ? ' celda incumple' : ' celdas incumplen') +
+    ' las reglas de esquema.</p>' +
+    '<ul class="sv-counts">' + counts + '</ul>' +
+    (sampleList
+      ? '<p class="qg-sample-title">Muestra de celdas incumplidas (primeras ' + shown + '):</p>' +
+        '<ul class="sv-counts qg-sample">' + sampleList + '</ul>'
+      : '') +
+    '<p class="qg-note">La salida está bloqueada mientras haya violaciones. ' +
+    'Puedes cancelar y corregir los datos, o continuar bajo tu responsabilidad: ' +
+    'la exportación o el envío se hará con aviso.</p>';
+  document.getElementById('qg-continue').querySelector('span').textContent =
+    continueLabel || 'Continuar de todos modos';
+  document.getElementById('qg-status').textContent = 'Salida bloqueada por calidad';
+  document.getElementById('quality-overlay').classList.add('open');
+}
+
+function closeQualityGate() {
+  qgAction = null;
+  const overlay = document.getElementById('quality-overlay');
+  if (overlay) overlay.classList.remove('open');
+}
+
+function qualityGateContinue() {
+  const action = qgAction;
+  closeQualityGate();
+  if (action) action();
+}
+
+function logQualityGate(data) {
+  (data.counts || []).forEach(c => {
+    cnLog(`  ${c.column} · ${SV_RULE_LABELS[c.rule] || c.rule}: ${c.count}`, 'cn-err');
+  });
 }
 
 async function exportScript() {
@@ -1554,7 +1621,7 @@ function cnLog(text, cls) {
   box.scrollTop = box.scrollHeight;
 }
 
-function sendConnector() {
+async function sendConnector() {
   const cfg = CONNECTORS[cnKind];
   if (!cfg) return;
 
@@ -1582,7 +1649,22 @@ function sendConnector() {
   if (cnKind === 's3_import') return sendImport('s3');
   if (cnKind === 'bigquery_import') return sendImport('bigquery');
 
-  // Simulación animada — NUNCA se abre ninguna conexión (modo demo)
+  // Destinos demo: misma compuerta de calidad que los reales (sin red)
+  try {
+    const res = await fetch('/schema_validate');
+    const gate = await res.json();
+    if (!gate.error && gate.total > 0) {
+      showQualityGate(gate, 'Simular envío de todos modos', sendDemoConnector);
+      return;
+    }
+  } catch (e) { /* sin validación accesible: la simulación sigue */ }
+  sendDemoConnector();
+}
+
+// Simulación animada — NUNCA se abre ninguna conexión (modo demo)
+function sendDemoConnector() {
+  const cfg = CONNECTORS[cnKind];
+  if (!cfg) return;
   const rows = currentRawData ? currentRawData.shape[0] : 0;
   const fmtEl = document.querySelector('#cn-form select');
   const fmt = fmtEl ? fmtEl.value : 'JSON Records';
@@ -1651,7 +1733,11 @@ async function cnPost(path, payload) {
     body: JSON.stringify(payload),
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || `El servidor respondió ${res.status}`);
+  if (!res.ok) {
+    const err = new Error(data.error || `El servidor respondió ${res.status}`);
+    if (data.code === 'quality_gate') err.quality = data;
+    throw err;
+  }
   return data;
 }
 
@@ -1742,8 +1828,8 @@ async function testConnector() {
   }
 }
 
-async function sendPostgres() {
-  const payload = pgPayload();
+async function sendPostgres(force) {
+  const payload = { ...pgPayload(), force: force === true };
   const send = document.getElementById('cn-send');
   const rows = currentRawData ? currentRawData.shape[0] : 0;
   send.disabled = true;
@@ -1755,11 +1841,19 @@ async function sendPostgres() {
   try {
     const data = await cnPost('/connectors/postgres/export', payload);
     const modo = data.mode === 'replace' ? 'tabla reemplazada' : 'filas añadidas';
+    if (data.quality_override) cnLog('⚠ Exportación forzada con violaciones de calidad', 'cn-err');
     cnLog(`✔ ${data.rows} fila(s) escritas en ${data.schema}.${data.table} (${modo})`, 'cn-ok');
-    document.getElementById('cn-status').textContent = 'Exportación completada';
+    document.getElementById('cn-status').textContent = data.quality_override
+      ? 'Exportación completada con aviso de calidad' : 'Exportación completada';
     toast(`Exportadas ${data.rows} filas a ${data.schema}.${data.table}`, 'success');
   } catch (e) {
     cnLog(`✘ ${e.message}`, 'cn-err');
+    if (e.quality) {
+      logQualityGate(e.quality);
+      document.getElementById('cn-status').textContent = 'Bloqueado por la compuerta de calidad';
+      showQualityGate(e.quality, 'Enviar de todos modos', () => sendPostgres(true));
+      return;
+    }
     document.getElementById('cn-status').textContent = 'La exportación ha fallado';
     toast(e.message, 'error');
   } finally {
@@ -1786,8 +1880,8 @@ function s3Payload() {
   };
 }
 
-async function sendS3() {
-  const payload = s3Payload();
+async function sendS3(force) {
+  const payload = { ...s3Payload(), force: force === true };
   const send = document.getElementById('cn-send');
   const rows = currentRawData ? currentRawData.shape[0] : 0;
   send.disabled = true;
@@ -1800,11 +1894,19 @@ async function sendS3() {
   try {
     const data = await cnPost('/connectors/s3/export', payload);
     const modo = data.mode === 'overwrite' ? 'objeto sobrescrito' : 'objeto nuevo sin sobrescribir';
+    if (data.quality_override) cnLog('⚠ Exportación forzada con violaciones de calidad', 'cn-err');
     cnLog(`✔ ${data.rows} fila(s) · ${data.bytes} bytes subidos a s3://${data.bucket}/${data.key} (${modo})`, 'cn-ok');
-    document.getElementById('cn-status').textContent = 'Exportación completada';
+    document.getElementById('cn-status').textContent = data.quality_override
+      ? 'Exportación completada con aviso de calidad' : 'Exportación completada';
     toast(`Exportadas ${data.rows} filas a s3://${data.bucket}/${data.key}`, 'success');
   } catch (e) {
     cnLog(`✘ ${e.message}`, 'cn-err');
+    if (e.quality) {
+      logQualityGate(e.quality);
+      document.getElementById('cn-status').textContent = 'Bloqueado por la compuerta de calidad';
+      showQualityGate(e.quality, 'Enviar de todos modos', () => sendS3(true));
+      return;
+    }
     document.getElementById('cn-status').textContent = 'La exportación ha fallado';
     toast(e.message, 'error');
   } finally {
@@ -1832,8 +1934,8 @@ function bqPayload() {
   };
 }
 
-async function sendBigQuery() {
-  const payload = bqPayload();
+async function sendBigQuery(force) {
+  const payload = { ...bqPayload(), force: force === true };
   const send = document.getElementById('cn-send');
   const rows = currentRawData ? currentRawData.shape[0] : 0;
   send.disabled = true;
@@ -1845,11 +1947,19 @@ async function sendBigQuery() {
   try {
     const data = await cnPost('/connectors/bigquery/export', payload);
     const modo = data.mode === 'replace' ? 'tabla reemplazada' : 'filas añadidas';
+    if (data.quality_override) cnLog('⚠ Exportación forzada con violaciones de calidad', 'cn-err');
     cnLog(`✔ ${data.rows} fila(s) cargadas en ${data.dataset}.${data.table} (${modo})`, 'cn-ok');
-    document.getElementById('cn-status').textContent = 'Exportación completada';
+    document.getElementById('cn-status').textContent = data.quality_override
+      ? 'Exportación completada con aviso de calidad' : 'Exportación completada';
     toast(`Exportadas ${data.rows} filas a ${data.dataset}.${data.table}`, 'success');
   } catch (e) {
     cnLog(`✘ ${e.message}`, 'cn-err');
+    if (e.quality) {
+      logQualityGate(e.quality);
+      document.getElementById('cn-status').textContent = 'Bloqueado por la compuerta de calidad';
+      showQualityGate(e.quality, 'Enviar de todos modos', () => sendBigQuery(true));
+      return;
+    }
     document.getElementById('cn-status').textContent = 'La exportación ha fallado';
     toast(e.message, 'error');
   } finally {

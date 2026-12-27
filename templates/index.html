@@ -779,6 +779,27 @@
   </div>
 </div>
 
+<!-- ══ MODAL COMPUERTA DE CALIDAD — reporte de violaciones de esquema ══ -->
+<div class="modal-overlay" id="quality-overlay" onclick="if(event.target===this)closeQualityGate()">
+  <div class="modal qg-modal" style="width: 560px;" role="dialog" aria-modal="true" aria-labelledby="qg-title">
+    <h2 id="qg-title">
+      <svg class="icon-svg" viewBox="0 0 24 24"><path d="M12 2 2 7l10 5 10-5Z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/><path d="M12 22V12"/></svg>
+      <span>Compuerta de calidad</span>
+    </h2>
+
+    <div class="qg-body" id="qg-body" role="alert" aria-live="assertive"></div>
+
+    <div class="modal-footer">
+      <span class="cn-status" id="qg-status">Salida bloqueada por calidad</span>
+      <button class="btn btn-secondary" onclick="closeQualityGate()">Cancelar</button>
+      <button class="btn btn-primary" id="qg-continue" onclick="qualityGateContinue()">
+        <svg class="icon-svg" viewBox="0 0 24 24"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+        <span>Continuar de todos modos</span>
+      </button>
+    </div>
+  </div>
+</div>
+
 <!-- ══ MODAL VALIDACIÓN DE ESQUEMA — reglas de datos ════════════════════ -->
 <div class="modal-overlay" id="schemaval-overlay" onclick="if(event.target===this)closeSchemaRules()">
   <div class="modal sv-modal" style="width: 560px;" role="dialog" aria-modal="true" aria-labelledby="sv-title">
