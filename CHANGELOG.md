@@ -11,18 +11,21 @@ siguiente corte.
 
 ### Añadido
 
-- **Prueba de contraste WCAG AA de las paletas extra:**
-  `tests/test_theme_contrast.py` lee los tokens de Aurora/Solar (claras y
-  oscuras) con los heredados de `:root`, resuelve `var()`,
-  `color-mix()` y el alfa de `rgba()`, y exige ≥4.5:1 en texto
-  (`--text-primary`, `--text-secondary`, `--text-muted`,
+- **Prueba de contraste WCAG AA de todas las paletas:**
+  `tests/test_theme_contrast.py` lee los tokens del núcleo claro
+  (`:root`) y oscuro (`[data-theme="dark"]` en `static/css/tokens.css`)
+  y de Aurora/Solar (claras y oscuras) con los heredados de `:root`,
+  resuelve `var()`, `color-mix()` y el alfa de `rgba()`, y exige ≥4.5:1
+  en texto (`--text-primary`, `--text-secondary`, `--text-muted`,
   `--accent-text`) y semánticos (`--teal-500`, `--orange`, `--green`,
   `--red`, `--yellow`) sobre todas las superficies, los semánticos sobre
   su tinte y el acento (`--accent-contrast` sobre `--accent`,
   `--accent-text` sobre `--accent-subtle`), sin depender del navegador.
   Detectó y se corrigieron tonos que no llegaban a AA: naranja/verde/rojo/ámbar
   sobre `--bg-panel` en Aurora/Solar claros, rojo sobre su tinte en las
-  paletas oscuras y `--accent-text` por defecto en las oscuras.
+  paletas oscuras, `--accent-text` por defecto en las oscuras y, en el
+  tema oscuro del núcleo, `--red`/`--red-bg` (`#ff5c5c` y
+  `rgba(255,92,92,0.10)`) y `--accent-text` (`#ff7040`).
 - **Variantes oscuras de Aurora y Solar:** el selector de temas suma
   «Aurora oscuro» (`aurora-dark`) y «Solar oscuro» (`solar-dark`) en el
   grupo Oscuro, con sus hojas `themes/themes/aurora-dark.css` y
