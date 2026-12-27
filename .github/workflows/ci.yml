@@ -186,6 +186,52 @@ jobs:
           path: violations.json
           if-no-files-found: ignore
 
+  # Smoke de navegador del Dashboard: sube un CSV, abre la pestaña, exige
+  # que Perspective pinte la vista, aplica «Elim. dupl.» desde el modal y
+  # comprueba que el refresco deja 3 filas sin errores de consola ni 404.
+  # Job aparte del gate de axe para que un fallo del Dashboard se vea como
+  # tal y no mezclado con las violaciones de accesibilidad.
+  dashboard-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt -r requirements-dev.txt
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Install JS dependencies
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Start app
+        run: |
+          python app.py > /tmp/catflip.log 2>&1 &
+          for _ in $(seq 1 30); do
+            curl -sf http://127.0.0.1:5050/ > /dev/null && break
+            sleep 1
+          done
+          curl -sf http://127.0.0.1:5050/ > /dev/null
+
+      - name: Smoke del Dashboard (CSV, vista, operación y refresco)
+        run: npm run test:dashboard
+
   # Los workflows solo se validaban ejecutándolos de verdad: actionlint
   # revisa sintaxis YAML, expressions y —con shellcheck en PATH— el shell
   # de cada `run:` (p. ej. variables declaradas sin usar). Si faltara

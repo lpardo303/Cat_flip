@@ -48,14 +48,17 @@ python app.py   # http://127.0.0.1:5050
    node --check static/js/modals.js
    node --check static/js/dashboard.js
 
-   # 3) Gate de accesibilidad (con la app corriendo en 127.0.0.1:5050)
+   # 3) Gate de accesibilidad y smoke del Dashboard (con la app corriendo
+   #    en 127.0.0.1:5050)
    npm run test:axe                 # 26 corridas: 0 violaciones y 0 fallos
+   npm run test:dashboard           # CSV, vista pintada, operación y refresco
    # (el servidor debe correr en 127.0.0.1:5050; el gate incluye Aurora y
    #  Solar sin licencia ni gating)
    ```
 
 4. Abre un PR contra `main`. Los jobs de CI (`test`, `pg-smoke`,
-   `s3-smoke`, `axe`, `actionlint`, `windows-exe` y `linux-bundles`) deben
+   `s3-smoke`, `axe`, `dashboard-smoke`, `actionlint`, `windows-exe` y
+   `linux-bundles`) deben
    estar en verde;    `windows-exe` y `linux-bundles` construyen los tres
    paquetes sin firmar y comprueban que leen los fixtures reales, así que un
    `hiddenimport` que falte se ve en el PR y no en la publicación. Los dos

@@ -176,7 +176,10 @@ El workflow de CI (`.github/workflows/ci.yml`) ejecuta la suite con el gate de c
 ```bash
 npm ci && npx playwright install chromium
 npm run test:axe
+npm run test:dashboard  # smoke del Dashboard: CSV, vista, operación y refresco
 ```
+
+Un job (**dashboard-smoke**) levanta la app y corre `scripts/dashboard_smoke.mjs`: carga un CSV por el input real, abre la pestaña Dashboard, exige que Perspective pinte la vista (plugin activo y canvas WebGL con tamaño), aplica «Elim. dupl.» desde su botón y su modal, verifica que el estado pasa de 4 a 3 filas sin perder la vista y falla ante cualquier error de consola, error de página, HTTP ≥ 400 o petición fallida.
 
 ## 🛠️ Arquitectura
 

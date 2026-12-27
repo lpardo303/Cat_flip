@@ -4,7 +4,8 @@
   "private": true,
   "description": "Cat_flip — Studio ETL: herramientas de testing de accesibilidad (axe) para la CI",
   "scripts": {
-    "test:axe": "node scripts/axe_check.mjs"
+    "test:axe": "node scripts/axe_check.mjs",
+    "test:dashboard": "node scripts/dashboard_smoke.mjs"
   },
   "devDependencies": {
     "axe-core": "^4.14.0",

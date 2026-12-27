@@ -24,7 +24,11 @@ siguiente corte.
   añade `static/js/dashboard.js`; el gate de axe suma la pestaña Dashboard
   con datos cargados en tema claro y oscuro (26 corridas) y se corrige
   desde `dashboard.js` el contraste del contador y el nombre accesible del
-  botón de ajustes de la pestaña de Perspective.
+  botón de ajustes de la pestaña de Perspective. Un job de CI
+  (**dashboard-smoke**) corre `scripts/dashboard_smoke.mjs` (`npm run
+  test:dashboard`): carga un CSV, abre la pestaña, comprueba que Perspective
+  pinta la vista, aplica «Elim. dupl.» y verifica que se refresca de 4 a 3
+  filas sin errores de consola ni respuestas 404.
 - **Compuerta de calidad en exportación y destinos:** las reglas de esquema
   activas bloquean `POST /export` y los envíos reales a destino
   (`/connectors/{postgres,s3,bigquery}/export`) mientras haya celdas
