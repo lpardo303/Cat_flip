@@ -2,8 +2,9 @@
 """Servidor MCP local de Cat_flip (Model Context Protocol, transporte stdio).
 
 Expone el motor de Cat_flip como herramientas para un host MCP (Claude
-Desktop, Cursor, VS Code…): cargar un dataset, aplicar operaciones del
-registro `OPS`, describirlo, ver el código pandas generado, exportarlo y
+Desktop, Cursor, VS Code…): listar el catálogo `OPS`, cargar un dataset
+y un frame derecho opcional para `merge`, aplicar operaciones (incluida
+`merge`), describirlo, ver el código pandas generado, exportarlo y
 guardar la receta `.catflip.json`. Reutiliza `read_table`, `OPS`,
 `validate_recipe`, `df_to_xlsx_bytes` y `df_to_sql_script`: el resultado es
 el mismo que el de la web y el CLI, sin `eval` ni código arbitrario.
@@ -25,8 +26,9 @@ Seguridad:
   enlaces que salgan de la raíz se rechazan.
 - **Tamaño máximo:** `CATFLIP_MAX_UPLOAD_MB` (200 MB por defecto), igual
   que la subida web.
-- **Lista blanca de operaciones:** solo las de `operations.OPS`; `merge`
-  se rechaza porque necesita un segundo dataset.
+- **Lista blanca de operaciones:** solo las de `operations.OPS`, incluida
+  `merge`, que cruza con el frame derecho cargado por
+  `load_right_dataset` (mismo contrato que `/upload_right` en la web).
 - **Escritura atómica:** export y receta se escriben a `.tmp` y se
   renombran con `os.replace`; un fallo no deja archivos a medias.
 - **Estado propio:** el servidor MCP tiene su propio dataset y pipeline;
@@ -88,6 +90,37 @@ class _NamedFile(io.BytesIO):
         self.filename = filename
 
 
+# Descripción corta de cada operación para `list_operations` (el host MCP
+# la usa al elegir herramienta; las claves deben cubrir todo `OPS`).
+_OP_DESCRIPTIONS = {
+    "unpivot": "Convierte columnas en filas (melt).",
+    "pivot": "Crea una tabla pivote.",
+    "split_column": "Separa una columna en varias por un delimitador.",
+    "split_to_rows": "Separa valores por delimitador en varias filas.",
+    "set_header": "Usa una fila como cabecera de columnas.",
+    "drop_nulls": "Elimina filas con nulos.",
+    "drop_duplicates": "Quita filas duplicadas.",
+    "drop_rows": "Elimina filas del inicio o del final.",
+    "trim": "Quita espacios al inicio y al final de columnas de texto.",
+    "clean_newlines": "Reemplaza saltos de línea por espacios.",
+    "change_case": "Cambia mayúsculas/minúsculas de una columna.",
+    "replace": "Reemplaza un valor de texto.",
+    "rename_column": "Renombra una columna.",
+    "drop_column": "Elimina una columna.",
+    "change_type": "Cambia el tipo de dato de una o varias columnas.",
+    "regex_mask": "Enmascara o extrae datos con una expresión regular.",
+    "concatenar_columnas": "Une columnas de texto en una nueva.",
+    "reorder_columns": "Reordena las columnas.",
+    "filter": "Filtra filas por una condición.",
+    "sort": "Ordena filas por una columna.",
+    "group_by": "Agrupa y agrega por columnas.",
+    "merge": "Cruza con el frame derecho cargado por load_right_dataset.",
+    "calculated_column": "Crea una columna con una expresión aritmética segura.",
+    "detectar_outliers": "Detecta valores atípicos.",
+    "sampling": "Toma una muestra de filas.",
+}
+
+
 class CatflipSession:
     """Estado de una sesión MCP: dataset vigente, código y receta.
 
@@ -108,6 +141,9 @@ class CatflipSession:
         self.source = None
         self.code_log = []
         self.op_history = []
+        self.right_df = None
+        self.right_source = None
+        self.right_code = None
 
     # ── Utilidades internas ────────────────────────────────────────────
     def _require_df(self):
@@ -163,9 +199,8 @@ class CatflipSession:
             tmp.unlink(missing_ok=True)
             raise
 
-    # ── Herramientas MCP ───────────────────────────────────────────────
-    def load_dataset(self, path, sheet=None):
-        """Carga un CSV/TSV/XLSX/XLS/XLSB/ODS/Parquet/JSON dentro de la raíz."""
+    def _load_frame(self, path, sheet=None):
+        """Lee un archivo dentro de la raíz → (ruta, df, expr, encoding)."""
         p = self._resolve(path, must_exist=True)
         if p.suffix.lower() not in formats.READ_EXTS:
             raise ToolError(
@@ -190,6 +225,24 @@ class CatflipSession:
             raise
         except Exception as exc:
             raise ToolError(f"No se pudo cargar '{path}': {exc}") from None
+        return p, df, expr, encoding
+
+    # ── Herramientas MCP ───────────────────────────────────────────────
+    def list_operations(self):
+        """Catálogo de operaciones disponibles para `apply_operation`."""
+        operaciones = [
+            {
+                "name": name,
+                "description": _OP_DESCRIPTIONS.get(name, ""),
+                "needs_right_dataset": name == "merge",
+            }
+            for name in OPS
+        ]
+        return {"count": len(operaciones), "operations": operaciones}
+
+    def load_dataset(self, path, sheet=None):
+        """Carga un CSV/TSV/XLSX/XLS/XLSB/ODS/Parquet/JSON dentro de la raíz."""
+        p, df, expr, encoding = self._load_frame(path, sheet=sheet)
         self.df = df
         self.source = str(p)
         self.code_log = [
@@ -199,6 +252,25 @@ class CatflipSession:
         extra = {"path": str(p), "encoding": encoding}
         return self._summary(extra)
 
+    def load_right_dataset(self, path, sheet=None):
+        """Carga el frame derecho del cruce Join/Merge.
+
+        No toca el dataset activo, su pipeline ni el código: solo sustituye
+        el frame derecho, igual que `/upload_right` en la web.
+        """
+        p, df, expr, encoding = self._load_frame(path, sheet=sheet)
+        self.right_df = df
+        self.right_source = str(p)
+        self.right_code = expr
+        return {
+            "rows": int(df.shape[0]),
+            "columns": int(df.shape[1]),
+            "column_names": [str(c) for c in df.columns],
+            "dtypes": {str(c): str(df[c].dtype) for c in df.columns},
+            "path": str(p),
+            "encoding": encoding,
+        }
+
     def apply_operation(self, operation, params=None):
         """Aplica una operación del registro OPS al dataset vigente."""
         self._require_df()
@@ -207,23 +279,35 @@ class CatflipSession:
                 f"Operación no reconocida: {operation!r}. "
                 f"Disponibles: {', '.join(sorted(OPS))}."
             )
-        if operation == "merge":
-            raise ToolError(
-                "La operación 'merge' no está soportada por el servidor MCP "
-                "(necesita un segundo dataset para el cruce)."
-            )
         if params is None:
             params = {}
         if not isinstance(params, dict):
             raise ToolError("El campo 'params' debe ser un objeto JSON.")
+        if operation == "merge":
+            if self.right_df is None:
+                raise ToolError(
+                    "La operación 'merge' necesita un frame derecho. "
+                    "Usa primero load_right_dataset(path) con el segundo dataset."
+                )
+            # El DataFrame derecho va al handler, nunca a op_history/receta:
+            # la receta guarda solo su nombre, igual que la web.
+            handler_params = {
+                **params,
+                "right_df": self.right_df,
+                "right_code": self.right_code,
+            }
+            history_params = {**params, "right_name": self.right_source}
+        else:
+            handler_params = params
+            history_params = params
         handler = OPS[operation]
         try:
-            df_nuevo, code = handler(self.df.copy(), params)
+            df_nuevo, code = handler(self.df.copy(), handler_params)
         except Exception as exc:
             raise ToolError(f"La operación '{operation}' falló: {exc}") from None
         # Commit único: solo si el paso terminó bien cambia el estado.
         self.df = df_nuevo
-        self.op_history.append({"op": operation, "params": params})
+        self.op_history.append({"op": operation, "params": history_params})
         self.code_log.append(f"# {operation}\n{code}")
         return self._summary({"last_code": code})
 
@@ -330,17 +414,27 @@ class CatflipSession:
 
 
 def build_server(session=None):
-    """Crea el MCPServer con las seis herramientas sobre una sesión."""
+    """Crea el MCPServer con las ocho herramientas sobre una sesión."""
     session = session or CatflipSession()
     server = MCPServer(
         name="catflip",
         instructions=(
             "Herramientas locales de Cat_flip (ETL con pandas). Flujo típico: "
-            "load_dataset(path) → describe_dataset() → apply_operation(op, params) "
-            "→ preview_code() → export_dataset(format, path) / save_recipe(path). "
+            "list_operations() → load_dataset(path) → describe_dataset() → "
+            "apply_operation(op, params) → preview_code() → "
+            "export_dataset(format, path) / save_recipe(path). Para 'merge' "
+            "carga antes el segundo dataset con load_right_dataset(path). "
             "Todas las rutas deben quedar dentro de la raíz configurada."
         ),
     )
+
+    @server.tool()
+    def list_operations() -> dict:
+        """Lista las operaciones disponibles para apply_operation.
+
+        Devuelve nombre, descripción y si necesita frame derecho (`merge`).
+        """
+        return session.list_operations()
 
     @server.tool()
     def load_dataset(path: str, sheet: int | str | None = None) -> dict:
@@ -352,11 +446,22 @@ def build_server(session=None):
         return session.load_dataset(path, sheet=sheet)
 
     @server.tool()
+    def load_right_dataset(path: str, sheet: int | str | None = None) -> dict:
+        """Carga el segundo dataset que usará apply_operation('merge', …).
+
+        No cambia el dataset activo ni el pipeline. `sheet` elige la hoja de
+        Excel (número o nombre; por defecto la primera).
+        """
+        return session.load_right_dataset(path, sheet=sheet)
+
+    @server.tool()
     def apply_operation(operation: str, params: dict | None = None) -> dict:
         """Aplica una operación de Cat_flip (trim, filter, group_by, …) al dataset.
 
-        `operation` debe ser un nombre exacto del registro de operaciones
-        (p. ej. 'trim', 'drop_column', 'change_type', 'filter', 'group_by').
+        `operation` debe ser un nombre exacto de list_operations() (p. ej.
+        'trim', 'drop_column', 'change_type', 'filter', 'group_by', 'merge').
+        Para 'merge' usa load_right_dataset(path) antes y pasa left_on,
+        right_on, how y suffixes en `params`.
         Devuelve el resumen actualizado y el código pandas del paso.
         """
         return session.apply_operation(operation, params)

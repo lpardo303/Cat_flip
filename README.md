@@ -140,7 +140,7 @@ El host no hereda el entorno virtual: usa la **ruta absoluta** del intérprete q
 }
 ```
 
-En VS Code (`.vscode/mcp.json`) la clave raíz es `servers` en vez de `mcpServers`, o se añade con `code --add-mcp '{"name":"catflip","command":"/ruta/al/repo/.venv/bin/python","args":["/ruta/al/repo/mcp_server.py"]}'`. Herramientas: `load_dataset`, `apply_operation`, `export_dataset`, `describe_dataset`, `preview_code` y `save_recipe`. Si faltan dependencias en el intérprete, el servidor escribe en stderr qué paquete falta y con qué intérprete instalarlo.
+En VS Code (`.vscode/mcp.json`) la clave raíz es `servers` en vez de `mcpServers`, o se añade con `code --add-mcp '{"name":"catflip","command":"/ruta/al/repo/.venv/bin/python","args":["/ruta/al/repo/mcp_server.py"]}'`. Herramientas: `list_operations`, `load_dataset`, `load_right_dataset`, `apply_operation`, `export_dataset`, `describe_dataset`, `preview_code` y `save_recipe`. Para `merge`, carga primero el segundo dataset con `load_right_dataset(path)` y pasa `left_on`, `right_on`, `how` y `suffixes` en `params` de `apply_operation`. Si faltan dependencias en el intérprete, el servidor escribe en stderr qué paquete falta y con qué intérprete instalarlo.
 
 ## 📦 Paquetes (AppImage y Flatpak)
 

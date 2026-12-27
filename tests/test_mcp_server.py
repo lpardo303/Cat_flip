@@ -21,8 +21,34 @@ import app as app_module
 from mcp_server import CatflipSession, build_server
 
 CSV = "Nombre,Edad,Ciudad\n Ana ,30,Madrid\nLuis,25,Bogotá\nO'Connor,35,Lima\n"
+BASE_CSV = (
+    "Region,Producto,Ventas\n"
+    "Norte,Teclado,100\n"
+    "Sur,Ratón,200\n"
+    "Este,Monitor,150\n"
+)
+RIGHT_CSV = (
+    "Region,Meta\n"
+    "Norte,120\n"
+    "Sur,250\n"
+    "Oeste,80\n"
+)
+RIGHT_RENAMED_CSV = (
+    "Zona,Meta\n"
+    "Norte,120\n"
+    "Sur,250\n"
+    "Oeste,80\n"
+)
+RIGHT_OVERLAP_CSV = (
+    "Region,Ventas,Meta\n"
+    "Norte,999,120\n"
+    "Sur,888,250\n"
+    "Oeste,777,80\n"
+)
 EXPECTED_TOOLS = {
+    "list_operations",
     "load_dataset",
+    "load_right_dataset",
     "apply_operation",
     "export_dataset",
     "describe_dataset",
@@ -67,7 +93,7 @@ def _escribir_csv(tmp_path, nombre="datos.csv", contenido=CSV):
 
 
 # ── Protocolo y catálogo ───────────────────────────────────────────────
-def test_lista_exactamente_las_seis_herramientas(mcp):
+def test_lista_exactamente_las_ocho_herramientas(mcp):
     _, _, server = mcp
 
     async def go():
@@ -254,7 +280,7 @@ def test_apply_operation_drop_column_y_filter(mcp):
     assert res["steps"] == 2
 
 
-def test_apply_operation_rechaza_desconocida_y_merge(mcp):
+def test_apply_operation_rechaza_desconocida_y_merge_sin_frame_derecho(mcp):
     tmp_path, session, server = mcp
     _escribir_csv(tmp_path)
     data(call(server, "load_dataset", {"path": "datos.csv"}))
@@ -266,7 +292,7 @@ def test_apply_operation_rechaza_desconocida_y_merge(mcp):
     texto = error_text(call(server, "apply_operation", {
         "operation": "merge", "params": {},
     }))
-    assert "merge" in texto and "no está soportada" in texto
+    assert "frame derecho" in texto and "load_right_dataset" in texto
     # El esquema de entrada del SDK exige un objeto para `params`
     texto = error_text(call(server, "apply_operation", {
         "operation": "trim", "params": ["no", "es", "dict"],
@@ -455,6 +481,210 @@ def test_save_recipe_sin_pasos_o_ruta_invalida(mcp):
         "path": "no_existe/receta.catflip.json",
     }))
     assert "Falta 'path'" in error_text(call(server, "save_recipe", {"path": ""}))
+
+
+# ── list_operations ────────────────────────────────────────────────────
+def test_list_operations_devuelve_todo_el_registro_sin_dataset(mcp):
+    _, _, server = mcp
+    from operations import OPS
+
+    res = data(call(server, "list_operations", {}))
+    nombres = [o["name"] for o in res["operations"]]
+    assert nombres == list(OPS)
+    assert res["count"] == len(OPS)
+    for op in res["operations"]:
+        assert op["description"], op["name"]
+        assert op["needs_right_dataset"] is (op["name"] == "merge")
+
+
+# ── load_right_dataset y merge ─────────────────────────────────────────
+def _escribir_csv_con(tmp_path, nombre, contenido):
+    ruta = tmp_path / nombre
+    ruta.write_text(contenido, encoding="utf-8")
+    return ruta
+
+
+def test_load_right_dataset_no_toca_el_pipeline_activo(mcp):
+    tmp_path, session, server = mcp
+    _escribir_csv_con(tmp_path, "datos.csv", CSV)
+    _escribir_csv_con(tmp_path, "regiones.csv", RIGHT_CSV)
+    data(call(server, "load_dataset", {"path": "datos.csv"}))
+    data(call(server, "apply_operation", {
+        "operation": "trim", "params": {"columns": ["Nombre"]},
+    }))
+    df_antes = session.df.copy()
+
+    info = data(call(server, "load_right_dataset", {"path": "regiones.csv"}))
+    assert info["rows"] == 3
+    assert info["columns"] == 2
+    assert info["column_names"] == ["Region", "Meta"]
+    assert info["path"] == str(tmp_path / "regiones.csv")
+    assert info["encoding"] is None
+    # El dataset activo, su código y su historial quedan intactos
+    pd.testing.assert_frame_equal(session.df, df_antes)
+    assert session.op_history == [{"op": "trim", "params": {"columns": ["Nombre"]}}]
+    assert session.right_source == str(tmp_path / "regiones.csv")
+
+
+def test_load_right_dataset_valida_ruta_formato_y_tamano(mcp):
+    tmp_path, session, server = mcp
+    assert "fuera de la raíz" in error_text(call(server, "load_right_dataset", {
+        "path": "../fuera.csv",
+    }))
+    _escribir_csv_con(tmp_path, "malo.txt", "a,b\n1,2\n")
+    assert "Formato no soportado" in error_text(call(server, "load_right_dataset", {
+        "path": "malo.txt",
+    }))
+    assert "No existe el archivo" in error_text(call(server, "load_right_dataset", {
+        "path": "nope.csv",
+    }))
+    _escribir_csv_con(tmp_path, "regiones.csv", RIGHT_CSV)
+    session.max_bytes = 5
+    assert "supera el límite" in error_text(call(server, "load_right_dataset", {
+        "path": "regiones.csv",
+    }))
+    assert session.right_df is None
+
+
+def test_load_right_dataset_acepta_hoja_de_excel(mcp):
+    tmp_path, _, server = mcp
+    ruta = tmp_path / "libro.xlsx"
+    with pd.ExcelWriter(ruta, engine="openpyxl") as xw:
+        pd.DataFrame({"Otra": [1]}).to_excel(xw, sheet_name="Otra", index=False)
+        pd.DataFrame({"Region": ["Norte"], "Meta": [120]}).to_excel(
+            xw, sheet_name="Datos", index=False
+        )
+    info = data(call(server, "load_right_dataset", {
+        "path": str(ruta), "sheet": "Datos",
+    }))
+    assert info["column_names"] == ["Region", "Meta"]
+    assert info["rows"] == 1
+
+
+def _cargar_par(server, tmp_path, right_csv=RIGHT_CSV, right_name="regiones.csv"):
+    _escribir_csv_con(tmp_path, "base.csv", BASE_CSV)
+    _escribir_csv_con(tmp_path, right_name, right_csv)
+    data(call(server, "load_dataset", {"path": "base.csv"}))
+    data(call(server, "load_right_dataset", {"path": right_name}))
+    return str(tmp_path / right_name)
+
+
+def test_merge_con_frame_derecho_actualiza_dataset_codigo_y_receta(mcp):
+    tmp_path, session, server = mcp
+    right_path = _cargar_par(server, tmp_path)
+    params = {
+        "left_on": "Region", "right_on": "Region",
+        "how": "left", "suffixes": ["_x", "_y"],
+    }
+    res = data(call(server, "apply_operation", {
+        "operation": "merge", "params": params,
+    }))
+    assert res["rows"] == 3
+    assert res["column_names"] == ["Region", "Producto", "Ventas", "Meta"]
+    assert res["steps"] == 1
+    assert "df_right = pd.read_csv" in res["last_code"]
+    assert "df.merge(df_right, how='left', on=['Region']" in res["last_code"]
+    # El DataFrame derecho nunca entra en op_history: solo su nombre
+    assert session.op_history == [{
+        "op": "merge", "params": {**params, "right_name": right_path},
+    }]
+    codigo = data(call(server, "preview_code", {}))
+    assert "df_right = pd.read_csv" in codigo["code"]
+    assert "# merge" in codigo["code"]
+
+    ruta_receta = tmp_path / "merge.catflip.json"
+    receta_res = data(call(server, "save_recipe", {"path": str(ruta_receta)}))
+    assert receta_res["steps"] == 1
+    receta = json.loads(ruta_receta.read_text(encoding="utf-8"))
+    paso = receta["steps"][0]
+    assert paso["op"] == "merge"
+    assert paso["params"]["right_name"] == right_path
+    assert "right_df" not in paso["params"]
+    assert app_module.validate_recipe(receta) == receta["steps"]
+    # La receta reproduce el mismo df con el frame derecho
+    df_final, _, _, _ = app_module.apply_recipe_df(
+        pd.read_csv(tmp_path / "base.csv"), receta["steps"],
+        right_df=session.right_df, right_code=session.right_code,
+    )
+    pd.testing.assert_frame_equal(df_final, session.df)
+
+
+@pytest.mark.parametrize(
+    "how,expected_rows",
+    [("inner", 2), ("left", 3), ("right", 3), ("outer", 4)],
+)
+def test_merge_tipos_de_cruce(mcp, how, expected_rows):
+    tmp_path, _, server = mcp
+    _cargar_par(server, tmp_path)
+    res = data(call(server, "apply_operation", {
+        "operation": "merge",
+        "params": {"left_on": "Region", "right_on": "Region", "how": how},
+    }))
+    assert res["rows"] == expected_rows
+    assert f"how='{how}'" in res["last_code"]
+
+
+def test_merge_claves_distintas_y_sufijos(mcp):
+    tmp_path, _, server = mcp
+    _cargar_par(server, tmp_path, RIGHT_RENAMED_CSV, "zonas.csv")
+    res = data(call(server, "apply_operation", {
+        "operation": "merge",
+        "params": {"left_on": "Region", "right_on": "Zona", "how": "inner"},
+    }))
+    assert res["column_names"] == ["Region", "Producto", "Ventas", "Zona", "Meta"]
+    assert "left_on=['Region'], right_on=['Zona']" in res["last_code"]
+    assert res["rows"] == 2
+
+    tmp_path2, _, server2 = mcp
+    _cargar_par(server2, tmp_path2, RIGHT_OVERLAP_CSV, "overlap.csv")
+    res2 = data(call(server2, "apply_operation", {
+        "operation": "merge",
+        "params": {
+            "left_on": "Region", "right_on": "Region",
+            "how": "inner", "suffixes": ["_izq", "_der"],
+        },
+    }))
+    assert "Ventas_izq" in res2["column_names"]
+    assert "Ventas_der" in res2["column_names"]
+    assert "suffixes=['_izq', '_der']" in res2["last_code"]
+
+
+def test_merge_fallida_no_deja_estado_parcial(mcp):
+    tmp_path, session, server = mcp
+    _cargar_par(server, tmp_path)
+    df_antes = session.df.copy()
+    codigo_antes = list(session.code_log)
+
+    texto = error_text(call(server, "apply_operation", {
+        "operation": "merge",
+        "params": {"left_on": "NoExiste", "right_on": "Region", "how": "left"},
+    }))
+    assert "falló" in texto and "NoExiste" in texto
+    pd.testing.assert_frame_equal(session.df, df_antes)
+    assert session.code_log == codigo_antes
+    assert session.op_history == []
+
+
+def test_cargar_otro_frame_derecho_reemplaza_el_anterior(mcp):
+    tmp_path, session, server = mcp
+    _cargar_par(server, tmp_path)
+    _escribir_csv_con(tmp_path, "otro.csv", "Region,Extra\nNorte,x\nSur,y\n")
+    data(call(server, "load_right_dataset", {"path": "otro.csv"}))
+    res = data(call(server, "apply_operation", {
+        "operation": "merge",
+        "params": {"left_on": "Region", "right_on": "Region", "how": "inner"},
+    }))
+    assert "Extra" in res["column_names"]
+    assert "Meta" not in res["column_names"]
+
+
+def test_reset_limpia_tambien_el_frame_derecho(mcp):
+    tmp_path, session, server = mcp
+    _cargar_par(server, tmp_path)
+    session.reset()
+    assert session.right_df is None
+    assert session.right_source is None
+    assert session.right_code is None
 
 
 # ── Aislamiento del estado global de la app ────────────────────────────
