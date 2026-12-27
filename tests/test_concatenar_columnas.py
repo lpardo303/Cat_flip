@@ -7,9 +7,12 @@ endpoint traduce a 500 sin mutar el estado.
 """
 import io
 
+import numpy as np
+import pandas as pd
 import pytest
 
 import app as app_module
+import operations as ops
 
 BASE_CSV = (
     "Nombre,Apellido,Departamento\n"
@@ -185,3 +188,100 @@ def test_collision_with_unrelated_column_is_error(client):
     assert resp.status_code == 500
     assert "ya existe" in resp.get_json()["error"]
     assert len(app_module.history) == 1  # sin estado parcial
+
+
+# ── Unión vectorizada: paridad exacta con la versión fila a fila ─────────
+
+def _union_referencia(df, cols, delim):
+    """Implementación anterior (bucle fila a fila): modelo de paridad."""
+    parts = df[cols].astype(str).replace(ops._CONCAT_NA_REGEX, np.nan, regex=True)
+    joined = parts.agg(lambda r: delim.join(x for x in r if x == x), axis=1)
+    return joined.replace(r"^\s*$", np.nan, regex=True)
+
+
+@pytest.mark.parametrize("delim", [" ", "", " - ", "|", ".*", "\\", "^$1", "  "])
+@pytest.mark.parametrize(
+    "cols",
+    [["A", "B"], ["A", "B", "C"], ["C", "A"], ["B", "A"]],
+)
+def test_vectorizada_paridad_exacta_con_la_referencia(delim, cols):
+    """Mismos valores y dtype con nulos marcadores, index duplicado y regex chars."""
+    df = pd.DataFrame({
+        "A": ["x", None, np.nan, "", "  ", "nan", "None", "<NA>", "NaT",
+              " a ", 1, 2.5, "x"],
+        "B": ["y", "b", np.nan, None, "", "NULL", "b", "c", "d",
+              np.nan, None, 3.0, None],
+        "C": ["z", None, None, None, None, "c", np.nan, None, "e",
+              "f", "g", None, "z"],
+    }, index=[10, 10, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22])
+    esperado = _union_referencia(df, cols, delim)
+    nuevo, _ = ops.op_concatenar_columnas(df.copy(), {
+        "columns": cols, "delimiter": delim, "new_name": "Union",
+    })
+    resultado = nuevo["Union"]
+    assert resultado.dtype == esperado.dtype
+    assert list(resultado.index) == list(df.index)
+    pd.testing.assert_series_equal(resultado, esperado, check_names=False)
+
+
+def test_vectorizada_nulo_intermedio_sin_delimitador_huerfano():
+    df = pd.DataFrame({
+        "A": ["Ana", None, None, None],
+        "B": [None, None, "Luis", None],
+        "C": ["Torres", "Madrid", "Pérez", None],
+    })
+    nuevo, _ = ops.op_concatenar_columnas(df.copy(), {
+        "columns": ["A", "B", "C"], "delimiter": "-", "new_name": "U",
+    })
+    assert nuevo["U"].tolist()[:3] == ["Ana-Torres", "Madrid", "Luis-Pérez"]
+    assert pd.isna(nuevo["U"].iloc[3])
+
+
+def test_vectorizada_fila_toda_nula_y_df_vacio():
+    df = pd.DataFrame({"A": [None, ""], "B": [np.nan, "  "]})
+    nuevo, _ = ops.op_concatenar_columnas(df.copy(), {
+        "columns": ["A", "B"], "delimiter": "", "new_name": "U",
+    })
+    assert nuevo["U"].isna().all()
+
+    vacio = pd.DataFrame({"A": pd.Series(dtype=object), "B": pd.Series(dtype=object)})
+    nuevo_v, _ = ops.op_concatenar_columnas(vacio.copy(), {
+        "columns": ["A", "B"], "new_name": "U",
+    })
+    assert len(nuevo_v) == 0
+    assert "U" in nuevo_v.columns
+
+
+def test_vectorizada_index_duplicado_y_no_ordenado_conserva_posiciones():
+    df = pd.DataFrame(
+        {"A": ["a", None, "c", None], "B": [None, "b", "d", None]},
+        index=[7, 3, 7, 3],
+    )
+    nuevo, _ = ops.op_concatenar_columnas(df.copy(), {
+        "columns": ["A", "B"], "delimiter": "/", "new_name": "U",
+    })
+    assert nuevo["U"].tolist()[:3] == ["a", "b", "c/d"]
+    assert pd.isna(nuevo["U"].iloc[3])
+
+
+def test_vectorizada_sobrescribe_columna_seleccionada():
+    df = pd.DataFrame({"A": ["x", None], "B": ["y", "z"]})
+    nuevo, _ = ops.op_concatenar_columnas(df.copy(), {
+        "columns": ["A", "B"], "delimiter": " ", "new_name": "A",
+    })
+    assert nuevo["A"].tolist() == ["x y", "z"]
+    assert nuevo["B"].tolist() == ["y", "z"]
+
+
+def test_vectorizada_codigo_generado_reproduce_el_resultado():
+    df = pd.DataFrame({
+        "Nombre": ["Ana", None, None, " Luis "],
+        "Apellido": ["Torres", None, "Pérez", ""],
+    })
+    nuevo, code = ops.op_concatenar_columnas(df.copy(), {
+        "columns": ["Nombre", "Apellido"], "delimiter": " - ",
+        "new_name": "Completo",
+    })
+    espacio = {"df": df.copy(), "pd": pd}
+    exec(code, espacio)
+    pd.testing.assert_frame_equal(espacio["df"], nuevo)
