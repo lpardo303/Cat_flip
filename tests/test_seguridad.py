@@ -110,6 +110,14 @@ def test_estaticos_no_exigen_token():
     assert _cliente_sin_token().get("/static/css/base.css").status_code == 200
 
 
+def test_temas_css_no_exigen_token():
+    """El <link rel="stylesheet"> del front no puede mandar la cabecera."""
+    for theme_id in ("aurora", "solar"):
+        resp = _cliente_sin_token().get(f"/themes/{theme_id}.css")
+        assert resp.status_code == 200, theme_id
+        assert resp.headers["Content-Type"].startswith("text/css")
+
+
 # ── Límite de subida (MAX_CONTENT_LENGTH) ───────────────────────────────
 def test_limite_por_defecto_es_200_mb():
     assert app_module.app.config["MAX_CONTENT_LENGTH"] == 200 * 1024 * 1024
