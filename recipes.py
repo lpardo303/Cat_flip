@@ -4,7 +4,9 @@ La biblioteca vive en un JSON local del usuario (por defecto
 `~/.catflip/recipes.json`, configurable con `CATFLIP_RECIPES_PATH`) y nunca
 sale del equipo. Guarda nombre, descripción, pasos estructurados
 (`[{op, params}]`, misma forma que `.catflip.json`), fechas y una lista de
-recientes que mezcla recetas guardadas y plantillas integradas.
+recientes que mezcla recetas guardadas y plantillas integradas. Una receta
+guardada se puede renombrar, cambiar de descripción y actualizar sus pasos
+sin cambiar su sitio en la lista de recientes.
 
 Las escrituras son atómicas (temporal en el mismo directorio + os.replace)
 y se serializan con un lock para que dos peticiones locales no pisen el
@@ -75,6 +77,7 @@ BUILTIN_TEMPLATES = (
 )
 
 _LOCK = threading.Lock()
+_UNSET = object()
 
 
 class RecipeError(ValueError):
@@ -236,6 +239,7 @@ def _template(template_id):
 
 def _public(item):
     """Copia pública con `kind` y sin exponer referencias internas."""
+
     out = dict(item)
     out["steps"] = json.loads(json.dumps(item["steps"], ensure_ascii=False))
     return out
@@ -299,6 +303,53 @@ def save_recipe(name, description, steps):
         _push_recent(store, "saved", rid)
         _write_store(store)
     return _public({**item, "kind": "saved"})
+
+
+def update_recipe(recipe_id, name=_UNSET, description=_UNSET, steps=_UNSET):
+    """Edita nombre, descripción y/o pasos de una receta guardada.
+
+    Solo cambia los campos recibidos (los ausentes se conservan), actualiza
+    `updated_at` y deja intactos `id`, `created_at`, `last_used_at` y el orden
+    de `recent`: editar no promociona la receta como reciente.
+    """
+    if not isinstance(recipe_id, str) or not recipe_id:
+        raise RecipeNotFound("Receta guardada no encontrada.")
+    clean_name = (
+        _UNSET if name is _UNSET
+        else _clean_text(name, "nombre", MAX_NAME, required=True)
+    )
+    clean_desc = (
+        _UNSET if description is _UNSET
+        else _clean_text(description, "descripción", MAX_DESCRIPTION)
+    )
+    clean_steps = (
+        _UNSET if steps is _UNSET else _clean_steps(steps)
+    )
+    if clean_name is _UNSET and clean_desc is _UNSET and clean_steps is _UNSET:
+        raise RecipeError(
+            "Nada que actualizar: envía nombre, descripción o pasos."
+        )
+
+    with _LOCK:
+        store = _load_store()
+        found = None
+        for idx, item in enumerate(store["recipes"]):
+            if item["id"] == recipe_id:
+                updated = dict(item)
+                if clean_name is not _UNSET:
+                    updated["name"] = clean_name
+                if clean_desc is not _UNSET:
+                    updated["description"] = clean_desc
+                if clean_steps is not _UNSET:
+                    updated["steps"] = clean_steps
+                updated["updated_at"] = _now_iso()
+                store["recipes"][idx] = updated
+                found = updated
+                break
+        if found is None:
+            raise RecipeNotFound("Receta guardada no encontrada.")
+        _write_store(store)
+    return _public({**found, "kind": "saved"})
 
 
 def delete_recipe(recipe_id):

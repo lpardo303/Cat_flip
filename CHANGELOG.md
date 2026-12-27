@@ -11,6 +11,13 @@ siguiente corte.
 
 ### Añadido
 
+- **Editar recetas guardadas en la biblioteca local:** nuevo
+  `PUT /recipes/<id>` (`recipes.update_recipe`) y botón *Editar* en cada
+  receta guardada para cambiar nombre, descripción y/o pasos (`recipe`
+  explícita o `use_pipeline: true` para copiar el pipeline actual). Se
+  conserva `id`, `created_at`, `last_used_at` y el orden de **recientes**
+  (editar no promociona la receta); tests de API, validaciones, orden de
+  recientes y persistencia.
 - **Biblioteca local de recetas guardadas con nombre y descripción:**
   nuevo botón *Biblioteca de recetas* en el panel derecho y modal con
   **recientes**, guardadas y plantillas. Endpoints `GET/POST /recipes`,
