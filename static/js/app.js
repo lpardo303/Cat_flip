@@ -961,6 +961,7 @@ document.addEventListener('keydown', e => {
     closeExecPipe();
     closeStepDiff();
     closeCsvRecipe();
+    closeRecipeLibrary();
     closeConnector();
     closeSchemaRules();
   }

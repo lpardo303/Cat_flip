@@ -386,6 +386,10 @@
             <svg class="icon-svg" viewBox="0 0 24 24"><path d="m6 14 1.45-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.55 6a2 2 0 0 1-1.94 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></svg>
             <span>Cargar receta</span>
           </button>
+          <button class="btn btn-secondary" onclick="openRecipeLibrary()" id="btn-recipe-library" style="width:100%;justify-content:center" title="Biblioteca local de recetas guardadas y plantillas de limpieza">
+            <svg class="icon-svg" viewBox="0 0 24 24"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+            <span>Biblioteca de recetas</span>
+          </button>
           <button class="btn btn-secondary" onclick="openCsvRecipePicker()" id="btn-csv-recipe" style="width:100%;justify-content:center">
             <svg class="icon-svg" viewBox="0 0 24 24"><path d="M4 22h14a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v4"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="m3 15 2 2 4-4"/></svg>
             <span>Receta desde CSV…</span>
@@ -699,6 +703,49 @@
         <svg class="icon-svg" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></svg>
         <span>Aplicar receta</span>
       </button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL BIBLIOTECA DE RECETAS — guardadas, recientes y plantillas ══ -->
+<div class="modal-overlay" id="recipes-overlay" onclick="if(event.target===this)closeRecipeLibrary()">
+  <div class="modal rl-modal" style="width: 680px;" role="dialog" aria-modal="true" aria-labelledby="rl-title">
+    <h2 id="rl-title">
+      <svg class="icon-svg" viewBox="0 0 24 24"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+      <span>Biblioteca de recetas</span>
+    </h2>
+    <p class="rl-sub">Recetas guardadas solo en este equipo. Recientes mezcla tus recetas guardadas y las plantillas que hayas usado.</p>
+
+    <div class="rl-save">
+      <div class="rl-save-title">Guardar receta actual del pipeline</div>
+      <label for="rl-name">Nombre</label>
+      <input type="text" id="rl-name" maxlength="80" placeholder="Limpieza de ventas" autocomplete="off">
+      <label for="rl-desc">Descripción (opcional)</label>
+      <input type="text" id="rl-desc" maxlength="300" placeholder="Qué limpia y para qué sirve" autocomplete="off">
+      <div class="rl-save-row">
+        <span class="rl-hint" id="rl-save-hint"></span>
+        <button type="button" class="btn btn-primary" id="rl-save" onclick="rlSaveCurrent()">Guardar receta actual</button>
+      </div>
+    </div>
+
+    <div class="rl-scroll">
+      <section class="rl-section" aria-labelledby="rl-recent-title">
+        <h3 id="rl-recent-title">Recientes</h3>
+        <ul class="rl-list" id="rl-recent"></ul>
+      </section>
+      <section class="rl-section" aria-labelledby="rl-saved-title">
+        <h3 id="rl-saved-title">Guardadas</h3>
+        <ul class="rl-list" id="rl-saved"></ul>
+      </section>
+      <section class="rl-section" aria-labelledby="rl-templates-title">
+        <h3 id="rl-templates-title">Plantillas de limpieza</h3>
+        <ul class="rl-list" id="rl-templates"></ul>
+      </section>
+    </div>
+
+    <div class="modal-footer">
+      <span class="rl-status" id="rl-status" role="status" aria-live="polite"></span>
+      <button class="btn btn-secondary" onclick="closeRecipeLibrary()">Cerrar</button>
     </div>
   </div>
 </div>

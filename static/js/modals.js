@@ -1898,6 +1898,202 @@ async function sendImport(base) {
   }
 }
 
+// ── BIBLIOTECA LOCAL DE RECETAS — guardadas, recientes y plantillas ─────
+// La biblioteca vive en el servidor local (GET/POST /recipes, POST
+// /recipes/use, DELETE /recipes/<id>) y el archivo nunca sale del equipo.
+let rlData = { recipes: [], recent: [], templates: [] };
+
+function rlHasPipeline() {
+  return typeof pipelineSteps !== 'undefined' && Array.isArray(pipelineSteps) && pipelineSteps.length > 0;
+}
+
+function rlUpdateSaveState() {
+  const btn = document.getElementById('rl-save');
+  const hint = document.getElementById('rl-save-hint');
+  if (!btn || !hint) return;
+  const n = rlHasPipeline() ? pipelineSteps.length : 0;
+  btn.disabled = n === 0;
+  hint.textContent = n > 0
+    ? n + (n === 1 ? ' paso en el pipeline actual' : ' pasos en el pipeline actual')
+    : 'Carga un archivo y aplica pasos para guardar tu receta.';
+}
+
+function closeRecipeLibrary() {
+  const overlay = document.getElementById('recipes-overlay');
+  if (overlay) overlay.classList.remove('open');
+}
+
+function rlApplyLibrary(data) {
+  rlData = {
+    recipes: Array.isArray(data.recipes) ? data.recipes : [],
+    recent: Array.isArray(data.recent) ? data.recent : [],
+    templates: Array.isArray(data.templates) ? data.templates : [],
+  };
+  renderRecipeLibrary();
+}
+
+async function openRecipeLibrary() {
+  const overlay = document.getElementById('recipes-overlay');
+  if (!overlay) return;
+  overlay.classList.add('open');
+  rlUpdateSaveState();
+  const status = document.getElementById('rl-status');
+  if (status) status.textContent = 'Cargando biblioteca…';
+  try {
+    const res = await fetch('/recipes');
+    const data = await res.json();
+    if (!res.ok || data.error) {
+      const msg = data.error || 'No se pudo leer la biblioteca';
+      if (status) status.textContent = msg;
+      toast(msg, 'error');
+      return;
+    }
+    rlApplyLibrary(data);
+    if (status) status.textContent = '';
+  } catch (e) {
+    const msg = 'No se pudo leer la biblioteca';
+    if (status) status.textContent = msg;
+    toast(msg, 'error');
+  }
+}
+
+function rlCardHtml(item, opts) {
+  const kind = item.kind === 'template' ? 'template' : 'saved';
+  const steps = Array.isArray(item.steps) ? item.steps : [];
+  const label = kind === 'template' ? 'Plantilla' : 'Guardada';
+  const nameSafe = escapeHtml(item.name || 'Sin nombre');
+  const desc = (!opts.compact && item.description)
+    ? '<p class="rl-desc">' + escapeHtml(item.description) + '</p>' : '';
+  const ops = !opts.compact
+    ? '<p class="rl-ops">' + escapeHtml(steps.map(s => String((s && s.op) || '').replace(/_/g, ' ')).join(' · ')) + '</p>'
+    : '';
+  const del = (opts.allowDelete && kind === 'saved')
+    ? '<button type="button" class="btn btn-secondary rl-del" data-rl-del data-id="' + escapeHtml(item.id || '') + '" aria-label="Eliminar la receta ' + nameSafe + '">Eliminar</button>'
+    : '';
+  return '<li class="rl-card">'
+    + '<div class="rl-card-head"><span class="rl-card-name">' + nameSafe + '</span>'
+    + '<span class="rl-tag rl-tag-' + kind + '">' + label + '</span>'
+    + '<span class="rl-meta">' + steps.length + (steps.length === 1 ? ' paso' : ' pasos') + '</span></div>'
+    + desc + ops
+    + '<div class="rl-actions">'
+    + '<button type="button" class="btn btn-secondary rl-use" data-rl-use data-kind="' + kind + '" data-id="' + escapeHtml(item.id || '') + '" aria-label="Usar ' + (kind === 'template' ? 'la plantilla ' : 'la receta ') + nameSafe + '">Usar</button>'
+    + del + '</div></li>';
+}
+
+function rlRenderList(elId, items, opts) {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  if (!items.length) {
+    el.innerHTML = '<li class="rl-empty">' + escapeHtml(opts.empty) + '</li>';
+    return;
+  }
+  el.innerHTML = items.map(item => rlCardHtml(item, opts)).join('');
+  el.querySelectorAll('[data-rl-use]').forEach(btn => {
+    btn.addEventListener('click', () => rlUse(btn.dataset.kind, btn.dataset.id));
+  });
+  el.querySelectorAll('[data-rl-del]').forEach(btn => {
+    btn.addEventListener('click', () => rlDelete(btn.dataset.id));
+  });
+}
+
+function renderRecipeLibrary() {
+  rlUpdateSaveState();
+  rlRenderList('rl-recent', rlData.recent, {
+    compact: true, allowDelete: false, empty: 'Aún no hay recetas recientes.',
+  });
+  rlRenderList('rl-saved', rlData.recipes, {
+    compact: false, allowDelete: true, empty: 'No hay recetas guardadas todavía.',
+  });
+  rlRenderList('rl-templates', rlData.templates, {
+    compact: false, allowDelete: false, empty: 'No hay plantillas disponibles.',
+  });
+}
+
+async function rlUse(kind, id) {
+  if (!currentColumns.length) {
+    toast('Carga un archivo antes de aplicar una receta', 'info');
+    return;
+  }
+  const status = document.getElementById('rl-status');
+  try {
+    const res = await fetch('/recipes/use', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ kind, id }),
+    });
+    const data = await res.json();
+    if (!res.ok || data.error) {
+      const msg = data.error || 'No se pudo abrir la receta';
+      if (status) status.textContent = msg;
+      toast(msg, 'error');
+      return;
+    }
+    closeRecipeLibrary();
+    openExecPipeline(data.recipe, (data.name || 'receta') + '.catrecipe');
+  } catch (e) {
+    toast('No se pudo abrir la receta', 'error');
+  }
+}
+
+async function rlSaveCurrent() {
+  const nameEl = document.getElementById('rl-name');
+  const descEl = document.getElementById('rl-desc');
+  const status = document.getElementById('rl-status');
+  const btn = document.getElementById('rl-save');
+  if (!nameEl || !descEl || !btn) return;
+  const name = (nameEl.value || '').trim();
+  if (!name) {
+    toast('Escribe un nombre para guardar la receta', 'error');
+    nameEl.focus();
+    return;
+  }
+  btn.disabled = true;
+  try {
+    const res = await fetch('/recipes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, description: (descEl.value || '').trim() }),
+    });
+    const data = await res.json();
+    if (!res.ok || data.error) {
+      const msg = data.error || 'No se pudo guardar la receta';
+      if (status) status.textContent = msg;
+      toast(msg, 'error');
+      return;
+    }
+    nameEl.value = '';
+    descEl.value = '';
+    rlApplyLibrary(data);
+    if (status) status.textContent = 'Receta guardada en la biblioteca local.';
+    toast('Receta guardada en la biblioteca local');
+  } catch (e) {
+    toast('No se pudo guardar la receta', 'error');
+  } finally {
+    rlUpdateSaveState();
+  }
+}
+
+async function rlDelete(id) {
+  const item = rlData.recipes.find(r => r.id === id);
+  const name = item ? item.name : 'esta receta';
+  if (typeof window.confirm === 'function'
+      && !window.confirm('¿Eliminar la receta «' + name + '» de la biblioteca local?')) return;
+  try {
+    const res = await fetch('/recipes/' + encodeURIComponent(id), { method: 'DELETE' });
+    const data = await res.json();
+    if (!res.ok || data.error) {
+      toast(data.error || 'No se pudo eliminar la receta', 'error');
+      return;
+    }
+    rlApplyLibrary(data);
+    const status = document.getElementById('rl-status');
+    if (status) status.textContent = 'Receta eliminada de la biblioteca local.';
+    toast('Receta eliminada de la biblioteca local', 'info');
+  } catch (e) {
+    toast('No se pudo eliminar la receta', 'error');
+  }
+}
+
 // ── VALIDACIÓN DE ESQUEMA — reglas no-nulo / único / regex / rango ──────
 // Reglas que viven en el servidor (se limpian al subir otro archivo) y
 // SOLO anotan: no entran en la receta ni en el script. `svDraft` es el

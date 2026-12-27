@@ -11,6 +11,21 @@ siguiente corte.
 
 ### Añadido
 
+- **Biblioteca local de recetas guardadas con nombre y descripción:**
+  nuevo botón *Biblioteca de recetas* en el panel derecho y modal con
+  **recientes**, guardadas y plantillas. Endpoints `GET/POST /recipes`,
+  `POST /recipes/use` y `DELETE /recipes/<id>`; la biblioteca se guarda en
+  un JSON local atómico (`~/.catflip/recipes.json` o
+  `CATFLIP_RECIPES_PATH`, permisos 0600) con nombre (1–80 caracteres),
+  descripción opcional (hasta 300), fechas y tope de 200 recetas. Las
+  **plantillas integradas de limpieza** (*Limpieza básica*, *Texto
+  limpio*, *Sin duplicados ni vacíos* y *Quitar duplicados*) usan solo
+  operaciones genéricas y se abren en el ExecutePipelineModal con dry-run
+  y barra de progreso; recientes mezcla guardadas y plantillas usadas sin
+  duplicados (tope 10) y se tolera un archivo corrupto sin romper la app.
+  Tests unitarios, de API, de seguridad y de aplicación real de plantillas;
+  `recipes.py` se añadió a los bundles de AppImage/Flatpak y Windows, y axe
+  mide el nuevo modal (24 corridas).
 - **Conectores de entrada (solo lectura) para Postgres, S3 y BigQuery:**
   nueva sección *Origen real* en el panel izquierdo con
   `POST /connectors/{postgres,s3,bigquery}/import`. Postgres ejecuta un
