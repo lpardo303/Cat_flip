@@ -2311,6 +2311,7 @@
   .rl-save-title { font-size: 0.76rem; font-weight: 600; color: var(--text); }
   .rl-save label { margin-top: 0.45rem; margin-bottom: 0.2rem; font-size: 0.7rem; }
   .rl-save input { padding: 0.38rem 0.55rem; font-size: 0.78rem; }
+  .rl-edit-row .btn, .rl-edit-cancel { flex: 0 0 auto; }
   .rl-save-row {
     display: flex;
     align-items: center;
@@ -2382,7 +2383,21 @@
     overflow-wrap: anywhere;
   }
   .rl-actions { display: flex; justify-content: flex-end; gap: 0.35rem; }
-  .rl-use, .rl-del { font-size: 0.72rem; padding: 0.25rem 0.55rem; }
+  .rl-use, .rl-del, .rl-edit { font-size: 0.72rem; padding: 0.25rem 0.55rem; }
+  .rl-card-edit label { margin-top: 0.4rem; margin-bottom: 0.2rem; font-size: 0.7rem; }
+  .rl-card-edit input[type="text"] { padding: 0.38rem 0.55rem; font-size: 0.78rem; }
+  .rl-card-edit .rl-edit-check {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.35rem;
+    margin-top: 0.5rem;
+    font-size: 0.72rem;
+    color: var(--text2);
+    line-height: 1.35;
+    cursor: pointer;
+  }
+  .rl-card-edit .rl-edit-check input { margin-top: 0.1rem; }
+  .rl-edit-row { margin-top: 0.5rem; align-items: center; }
   .rl-empty {
     list-style: none;
     font-size: 0.74rem;

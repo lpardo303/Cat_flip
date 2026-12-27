@@ -332,6 +332,194 @@ def test_usar_receta_inexistente_o_tipo_invalido(client):
     assert "no encontrada" in resp.get_json()["error"]
 
 
+# ── Editar guardada: nombre, descripción y pasos con el pipeline actual ─
+
+def test_editar_nombre_y_descripcion_conserva_resto_y_orden_recientes(client, biblioteca_tmp):
+    a = save_explicit(
+        client, name="Original", description="Vieja",
+        steps=[{"op": "trim", "params": {"columns": ["Nombre"]}}],
+    ).get_json()["recipe"]
+    b = save_explicit(
+        client, name="Otra", description="",
+        steps=[{"op": "drop_duplicates", "params": {}}],
+    ).get_json()["recipe"]
+    assert client.post(
+        "/recipes/use", json={"kind": "template", "id": "texto_limpio"}
+    ).status_code == 200
+    before = get_library(client)
+    assert [r["id"] for r in before["recent"]] == ["texto_limpio", b["id"], a["id"]]
+
+    resp = client.put(
+        f"/recipes/{a['id']}",
+        json={"name": "  Nueva  ", "description": "Nueva desc"},
+    )
+    assert resp.status_code == 200, resp.get_json()
+    body = resp.get_json()
+    edited = body["recipe"]
+    assert body["success"] is True
+    assert edited["id"] == a["id"]
+    assert edited["kind"] == "saved"
+    assert edited["name"] == "Nueva"
+    assert edited["description"] == "Nueva desc"
+    assert edited["steps"] == a["steps"]
+    assert edited["created_at"] == a["created_at"]
+    assert edited["updated_at"] >= a["updated_at"]
+    assert edited["last_used_at"] is None
+    # Editar no reordena ni duplica recientes
+    assert [r["id"] for r in body["recent"]] == ["texto_limpio", b["id"], a["id"]]
+    assert [r["name"] for r in body["recent"]] == ["Texto limpio", "Otra", "Nueva"]
+    assert len(body["recipes"]) == 2
+
+    # Persistido en el JSON local
+    data = get_library(client)
+    assert [r["id"] for r in data["recent"]] == ["texto_limpio", b["id"], a["id"]]
+    assert {r["id"]: r["name"] for r in data["recipes"]} == {
+        a["id"]: "Nueva", b["id"]: "Otra",
+    }
+    raw = json.loads(biblioteca_tmp.read_text(encoding="utf-8"))
+    assert {r["id"]: r["description"] for r in raw["recipes"]}[a["id"]] == "Nueva desc"
+    assert raw["recent"] == [
+        {"kind": "template", "id": "texto_limpio"},
+        {"kind": "saved", "id": b["id"]},
+        {"kind": "saved", "id": a["id"]},
+    ]
+    assert [p.name for p in biblioteca_tmp.parent.iterdir()] == ["recipes.json"]
+
+
+def test_editar_solo_un_campo_conserva_los_demas(client):
+    saved = save_explicit(
+        client, name="Base", description="Desc original",
+        steps=[{"op": "trim", "params": {}}],
+    ).get_json()["recipe"]
+    resp = client.put(f"/recipes/{saved['id']}", json={"description": ""})
+    assert resp.status_code == 200, resp.get_json()
+    edited = resp.get_json()["recipe"]
+    assert edited["name"] == "Base"
+    assert edited["description"] == ""
+    assert edited["steps"] == saved["steps"]
+
+    resp = client.put(f"/recipes/{saved['id']}", json={"name": "Renombrada"})
+    assert resp.status_code == 200, resp.get_json()
+    assert resp.get_json()["recipe"]["description"] == ""
+
+
+def test_editar_pasos_con_pipeline_actual(client):
+    a = save_explicit(
+        client, name="A", steps=[{"op": "trim", "params": {}}]
+    ).get_json()["recipe"]
+    b = save_explicit(
+        client, name="B", steps=[{"op": "drop_nulls", "params": {}}]
+    ).get_json()["recipe"]
+    assert [r["id"] for r in get_library(client)["recent"]] == [b["id"], a["id"]]
+
+    # Sin datos cargados no se puede copiar el pipeline
+    resp = client.put(f"/recipes/{a['id']}", json={"use_pipeline": True})
+    assert resp.status_code == 400
+    assert "No hay datos cargados" in resp.get_json()["error"]
+
+    upload(client)
+    # Con datos pero sin pasos aplicados tampoco
+    resp = client.put(f"/recipes/{a['id']}", json={"use_pipeline": True})
+    assert resp.status_code == 400
+    assert "No hay pasos" in resp.get_json()["error"]
+
+    op(client, "trim", {"columns": ["Nombre"]})
+    op(client, "change_case", {"column": "Nombre", "case": "upper"})
+    resp = client.put(
+        f"/recipes/{a['id']}",
+        json={"name": "A editada", "description": "Con mayúsculas", "use_pipeline": True},
+    )
+    assert resp.status_code == 200, resp.get_json()
+    body = resp.get_json()
+    edited = body["recipe"]
+    assert edited["name"] == "A editada"
+    assert edited["description"] == "Con mayúsculas"
+    assert [s["op"] for s in edited["steps"]] == ["trim", "change_case"]
+    assert edited["steps"][0]["params"] == {"columns": ["Nombre"]}
+    assert edited["steps"] == [
+        {"op": "trim", "params": {"columns": ["Nombre"]}},
+        {"op": "change_case", "params": {"column": "Nombre", "case": "upper"}},
+    ]
+    assert edited["created_at"] == a["created_at"]
+    assert edited["updated_at"] >= a["updated_at"]
+    # El orden de recientes se mantiene: la editada sigue detrás de B
+    assert [r["id"] for r in body["recent"]] == [b["id"], a["id"]]
+    assert [r["id"] for r in body["recent"]] == [r["id"] for r in get_library(client)["recent"]]
+
+    # Se puede aplicar de verdad con los pasos nuevos
+    applied = client.post("/apply_recipe", json={
+        "version": 1, "app": "catflip", "steps": edited["steps"],
+    })
+    assert applied.status_code == 200, applied.get_json()
+    assert applied.get_json()["data"]["data"][0][0] == "ANA"
+
+
+def test_editar_pasos_con_recipe_explicita(client):
+    saved = save_explicit(
+        client, name="Trim", steps=[{"op": "trim", "params": {}}]
+    ).get_json()["recipe"]
+    resp = client.put(f"/recipes/{saved['id']}", json={
+        "recipe": {"version": 1, "steps": [
+            {"op": "drop_duplicates", "params": {}},
+        ]},
+    })
+    assert resp.status_code == 200, resp.get_json()
+    edited = resp.get_json()["recipe"]
+    assert edited["steps"] == [{"op": "drop_duplicates", "params": {}}]
+    assert edited["name"] == "Trim"
+
+
+def test_editar_valida_campos_payload_y_errores(client):
+    upload(client)
+    op(client, "trim", {"columns": ["Nombre"]})
+    saved = save_explicit(client, name="Válida", description="ok").get_json()["recipe"]
+    url = f"/recipes/{saved['id']}"
+
+    casos = [
+        ({}, "Nada que actualizar"),
+        ({"name": "   "}, "nombre"),
+        ({"name": 7}, "nombre"),
+        ({"name": "x" * 81}, "80"),
+        ({"description": ["no"]}, "descripción"),
+        ({"description": "x" * 301}, "300"),
+        ({"recipe": {"version": 2, "steps": [{"op": "trim", "params": {}}]}}, "Versión"),
+        ({"recipe": {"version": 1, "steps": []}}, "pasos"),
+        ({"recipe": {"version": 1, "steps": [{"op": "fantasma", "params": {}}]}}, "desconocida"),
+        ({"use_pipeline": "sí"}, "use_pipeline"),
+        ({
+            "use_pipeline": True,
+            "recipe": {"version": 1, "steps": [{"op": "trim", "params": {}}]},
+        }, "no ambos"),
+    ]
+    for payload, fragmento in casos:
+        resp = client.put(url, json=payload)
+        assert resp.status_code == 400, (payload, resp.get_json())
+        assert fragmento in resp.get_json()["error"], (payload, resp.get_json())
+
+    # Nada de eso cambió la receta
+    data = get_library(client)
+    assert data["recipes"][0]["name"] == "Válida"
+    assert data["recipes"][0]["description"] == "ok"
+
+    missing = client.put("/recipes/no-existe", json={"name": "X"})
+    assert missing.status_code == 404
+    assert "no encontrada" in missing.get_json()["error"]
+
+    bad_json = client.put(url, data="[]", content_type="application/json")
+    assert bad_json.status_code == 400
+
+
+def test_editar_unidades_de_validacion(monkeypatch):
+    with pytest.raises(recipes.RecipeNotFound, match="no encontrada"):
+        recipes.update_recipe("", name="X")
+    with pytest.raises(recipes.RecipeError, match="Nada que actualizar"):
+        recipes.update_recipe("id-x")
+    with pytest.raises(recipes.RecipeError, match="serializables"):
+        recipes.update_recipe(
+            "id-x", steps=[{"op": "trim", "params": {"objeto": object()}}]
+        )
+
+
 # ── Robustez del almacén local ──────────────────────────────────────────
 
 def test_archivo_corrupto_no_rompe_y_se_repara(client, biblioteca_tmp):

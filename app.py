@@ -1404,6 +1404,67 @@ def recipes_use():
     return jsonify({"success": True, **result})
 
 
+@app.route("/recipes/<recipe_id>", methods=["PUT"])
+def recipes_update(recipe_id):
+    """Edita nombre, descripción y/o pasos de una receta guardada.
+
+    Acepta `{name?, description?}` y, para los pasos, `recipe` (formato
+    `.catflip.json` validado) o `use_pipeline: true` para copiar el pipeline
+    actual (`op_history`). No cambia el orden de recientes.
+    """
+    data, error = _json_objeto()
+    if error:
+        return error
+
+    use_pipeline = data.get("use_pipeline")
+    if use_pipeline is not None and not isinstance(use_pipeline, bool):
+        return jsonify(
+            {"error": "El campo 'use_pipeline' debe ser booleano."}
+        ), 400
+    if use_pipeline and "recipe" in data:
+        return jsonify(
+            {"error": "Usa 'recipe' o 'use_pipeline', no ambos."}
+        ), 400
+
+    kwargs = {}
+    if "name" in data:
+        kwargs["name"] = data.get("name")
+    if "description" in data:
+        kwargs["description"] = data.get("description")
+    if "recipe" in data:
+        try:
+            kwargs["steps"] = validate_recipe(data.get("recipe"))
+        except ValueError as e:
+            return jsonify({"error": str(e)}), 400
+    elif use_pipeline:
+        if current_df is None:
+            return jsonify({
+                "error": "No hay datos cargados. Carga un archivo y aplica pasos antes de actualizar la receta."
+            }), 400
+        if not op_history:
+            return jsonify({
+                "error": "No hay pasos en el pipeline actual para actualizar la receta."
+            }), 400
+        payload = {
+            "version": 1,
+            "steps": [
+                {"op": s["op"], "params": s.get("params", {})} for s in op_history
+            ],
+        }
+        try:
+            kwargs["steps"] = validate_recipe(payload)
+        except ValueError as e:
+            return jsonify({"error": str(e)}), 400
+
+    try:
+        saved = recipes.update_recipe(recipe_id, **kwargs)
+    except recipes.RecipeNotFound as e:
+        return jsonify({"error": str(e)}), 404
+    except recipes.RecipeError as e:
+        return jsonify({"error": str(e)}), 400
+    return jsonify({"success": True, "recipe": saved, **recipes.library()})
+
+
 @app.route("/recipes/<recipe_id>", methods=["DELETE"])
 def recipes_delete(recipe_id):
     """Elimina una receta guardada de la biblioteca local."""
