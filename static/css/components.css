@@ -1104,6 +1104,12 @@
     cursor: default;
   }
   .pipeline-step:hover { box-shadow: var(--shadow-glass-hover); transform: translateY(-1px); }
+  .pipeline-step:focus { outline: none; }
+  .pipeline-step.step-target {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-glow), var(--shadow-glass-hover);
+  }
+  .pipeline-step.step-target:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .step-num {
     background: var(--accent-subtle);
     border: 1px solid var(--accent-glow);
@@ -1734,6 +1740,20 @@
   .lin-node-source rect {
     stroke: var(--accent);
     fill: var(--accent-subtle);
+  }
+  .lin-node-link { cursor: pointer; }
+  .lin-node-link rect { transition: stroke 0.15s ease, fill 0.15s ease; }
+  .lin-node-link:hover rect {
+    stroke: var(--accent);
+    fill: var(--accent-subtle);
+  }
+  .lin-node-link:focus { outline: none; }
+  .lin-node-link:focus-visible rect {
+    stroke: var(--accent);
+    stroke-width: 2;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .lin-node-link rect { transition: none; }
   }
   .lin-op {
     font-family: var(--font-ui);

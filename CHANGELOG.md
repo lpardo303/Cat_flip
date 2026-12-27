@@ -11,6 +11,13 @@ siguiente corte.
 
 ### Añadido
 
+- **Nodos clicables en el Linaje:** cada nodo de operación del grafo salta
+  a su tarjeta correspondiente en el panel de receta: expande el panel si
+  está colapsado, hace scroll, enfoca la tarjeta y la resalta un momento.
+  Los nodos son botones accesibles (`role="button"`, `tabindex="0"`, Enter
+  y Espacio) con nombre «Ir al paso N: …»; el nodo fuente no es
+  interactivo. `scripts/axe_check.mjs` comprueba el salto por clic y por
+  teclado y mide también la pestaña Linaje (20 corridas axe).
 - **Auto-update integrado (`updater.py`):** el aviso de versión nueva
   (`GET /version/check`) informa del formato de instalación
   (`install_kind`), si puede actualizarse solo (`can_self_update`) y la
