@@ -38,11 +38,12 @@
   /* Scrim de overlay */
   --scrim: color-mix(in srgb, var(--base) 55%, #000000);
 
-  /* Acento (mismo catálogo; --accent-text lo recalcula el JS) */
+  /* Acento (mismo catálogo; --accent-text lo recalcula el JS). El valor
+     por defecto ya es AA (≥5:1) sobre su propio tinte --accent-subtle. */
   --accent: #ff5414;
   --accent-hover: #e04407;
   --accent-contrast: #0c0d10;
-  --accent-text: #ff5414;
+  --accent-text: #ff7040;
   --accent-subtle: rgba(255,84,20,0.12);
   --accent-glow: rgba(255,84,20,0.35);
 
@@ -58,9 +59,9 @@
   --orange-bd:     rgba(240,128,48,0.32);
   --color-mutation:#f08030;
   --green:         #22c55e;
-  --red:           #ff4d4d;
-  --red-bg:        rgba(255,77,77,0.14);
-  --red-bd:        rgba(255,77,77,0.40);
+  --red:           #ff5c5c;   /* AA también sobre su tinte en --bg-input */
+  --red-bg:        rgba(255,92,92,0.10);
+  --red-bd:        rgba(255,92,92,0.40);
   --yellow:        #f59e0b;
 
   /* Logo */

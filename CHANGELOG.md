@@ -11,6 +11,18 @@ siguiente corte.
 
 ### Añadido
 
+- **Prueba de contraste WCAG AA de las paletas extra:**
+  `tests/test_theme_contrast.py` lee los tokens de Aurora/Solar (claras y
+  oscuras) con los heredados de `:root`, resuelve `var()`,
+  `color-mix()` y el alfa de `rgba()`, y exige ≥4.5:1 en texto
+  (`--text-primary`, `--text-secondary`, `--text-muted`,
+  `--accent-text`) y semánticos (`--teal-500`, `--orange`, `--green`,
+  `--red`, `--yellow`) sobre todas las superficies, los semánticos sobre
+  su tinte y el acento (`--accent-contrast` sobre `--accent`,
+  `--accent-text` sobre `--accent-subtle`), sin depender del navegador.
+  Detectó y se corrigieron tonos que no llegaban a AA: naranja/verde/rojo/ámbar
+  sobre `--bg-panel` en Aurora/Solar claros, rojo sobre su tinte en las
+  paletas oscuras y `--accent-text` por defecto en las oscuras.
 - **Variantes oscuras de Aurora y Solar:** el selector de temas suma
   «Aurora oscuro» (`aurora-dark`) y «Solar oscuro» (`solar-dark`) en el
   grupo Oscuro, con sus hojas `themes/themes/aurora-dark.css` y
