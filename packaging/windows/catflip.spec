@@ -19,6 +19,8 @@ datas = [
     (os.path.join(ROOT, "cli.py"), "."),
     # Auto-update: detección de formato, descarga y verificación
     (os.path.join(ROOT, "updater.py"), "."),
+    # Biblioteca local de recetas guardadas
+    (os.path.join(ROOT, "recipes.py"), "."),
     # Versión del bundle para /version/check (aviso de versión nueva)
     (os.path.join(ROOT, "package.json"), "."),
     # Almacén de CAs: PyInstaller no empaqueta ninguno y sin él el aviso
@@ -45,7 +47,7 @@ a = Analysis(
     # .xls y .ods; sin este hiddenimport fallaban en el .exe.
     # formats: app.py (dato ejecutado con runpy) hace `import formats` en
     # tiempo de ejecución, así que el análisis estático no lo ve.
-    hiddenimports=["app", "operations", "themes", "openbrowser", "formats", "python_calamine", "updater"],
+    hiddenimports=["app", "operations", "themes", "openbrowser", "formats", "python_calamine", "updater", "recipes"],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],

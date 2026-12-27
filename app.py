@@ -27,6 +27,9 @@ import themes as themes_pkg
 # (Flatpak nunca se auto-reemplaza; ver updater.py).
 import updater
 
+# Biblioteca local de recetas guardadas y plantillas integradas de limpieza
+import recipes
+
 # Conectores reales: lógica pura + driver opcional
 # (psycopg / boto3 / google-cloud-bigquery)
 from connectors import (
@@ -1335,6 +1338,83 @@ def apply_recipe():
         "code": "\n\n".join(code_log),
         "last_code": codes[-1],
     })
+
+@app.route("/recipes", methods=["GET"])
+def recipes_library():
+    """Lista la biblioteca local: guardadas, recientes y plantillas."""
+    return jsonify({"success": True, **recipes.library()})
+
+
+@app.route("/recipes", methods=["POST"])
+def recipes_save():
+    """Guarda la receta actual (o una enviada en `recipe`) en la biblioteca local.
+
+    Acepta `{name, description}` y toma los pasos de `op_history`; si llega
+    `recipe` con formato `.catflip.json`, se valida y se guardan sus pasos
+    (útil para guardar una plantilla o una receta sin cargar datos).
+    """
+    data, error = _json_objeto()
+    if error:
+        return error
+
+    if "recipe" in data:
+        try:
+            steps = validate_recipe(data.get("recipe"))
+        except ValueError as e:
+            return jsonify({"error": str(e)}), 400
+    else:
+        if current_df is None:
+            return jsonify({
+                "error": "No hay datos cargados. Carga un archivo y aplica pasos antes de guardar la receta."
+            }), 400
+        if not op_history:
+            return jsonify({
+                "error": "No hay pasos en la receta para guardar."
+            }), 400
+        payload = {
+            "version": 1,
+            "steps": [
+                {"op": s["op"], "params": s.get("params", {})} for s in op_history
+            ],
+        }
+        try:
+            steps = validate_recipe(payload)
+        except ValueError as e:
+            return jsonify({"error": str(e)}), 400
+
+    try:
+        saved = recipes.save_recipe(data.get("name"), data.get("description"), steps)
+    except recipes.RecipeError as e:
+        return jsonify({"error": str(e)}), 400
+    return jsonify({"success": True, "recipe": saved, **recipes.library()}), 201
+
+
+@app.route("/recipes/use", methods=["POST"])
+def recipes_use():
+    """Devuelve una receta guardada o plantilla y la marca como reciente."""
+    data, error = _json_objeto()
+    if error:
+        return error
+    try:
+        result = recipes.use_recipe(data.get("kind"), data.get("id"))
+    except recipes.RecipeNotFound as e:
+        return jsonify({"error": str(e)}), 404
+    except recipes.RecipeError as e:
+        return jsonify({"error": str(e)}), 400
+    return jsonify({"success": True, **result})
+
+
+@app.route("/recipes/<recipe_id>", methods=["DELETE"])
+def recipes_delete(recipe_id):
+    """Elimina una receta guardada de la biblioteca local."""
+    try:
+        recipes.delete_recipe(recipe_id)
+    except recipes.RecipeNotFound as e:
+        return jsonify({"error": str(e)}), 404
+    except recipes.RecipeError as e:
+        return jsonify({"error": str(e)}), 400
+    return jsonify({"success": True, "deleted": recipe_id, **recipes.library()})
+
 
 @app.route("/export", methods=["POST"])
 def export():

@@ -135,7 +135,7 @@ def test_subida_grande_devuelve_413_con_mensaje_claro(client, monkeypatch):
 # ── Validación de entradas JSON ─────────────────────────────────────────
 @pytest.mark.parametrize(
     "ruta",
-    ["/operation", "/export", "/export_script"],
+    ["/operation", "/export", "/export_script", "/recipes", "/recipes/use"],
 )
 def test_json_no_objeto_da_400(client, ruta):
     assert _upload(client).status_code == 200
@@ -147,7 +147,8 @@ def test_json_no_objeto_da_400(client, ruta):
 
 @pytest.mark.parametrize(
     "ruta",
-    ["/operation", "/export_script", "/export_recipe", "/recipe_export", "/step_diff"],
+    ["/operation", "/export_script", "/export_recipe", "/recipe_export", "/step_diff",
+     "/recipes", "/recipes/use"],
 )
 def test_json_corrupto_da_400(client, ruta):
     assert _upload(client).status_code == 200

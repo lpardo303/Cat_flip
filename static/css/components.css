@@ -2294,6 +2294,106 @@
     .sv-form-row { flex-direction: column; align-items: stretch; gap: 0.2rem; }
   }
 
+  /* ── BIBLIOTECA DE RECETAS — modal (.rl-*) ─────────────────────────── */
+  .rl-sub {
+    margin: -0.55rem 0 0.7rem;
+    font-size: 0.74rem;
+    color: var(--text2);
+    line-height: 1.4;
+  }
+  .rl-save {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.55rem 0.65rem;
+    margin-bottom: 0.7rem;
+    background: var(--surface2);
+  }
+  .rl-save-title { font-size: 0.76rem; font-weight: 600; color: var(--text); }
+  .rl-save label { margin-top: 0.45rem; margin-bottom: 0.2rem; font-size: 0.7rem; }
+  .rl-save input { padding: 0.38rem 0.55rem; font-size: 0.78rem; }
+  .rl-save-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-top: 0.55rem;
+    flex-wrap: wrap;
+  }
+  .rl-hint { font-size: 0.7rem; color: var(--text2); }
+  .rl-scroll {
+    max-height: min(50vh, 430px);
+    overflow-y: auto;
+    padding-right: 0.25rem;
+  }
+  .rl-section { margin-bottom: 0.8rem; }
+  .rl-section:last-child { margin-bottom: 0.2rem; }
+  .rl-section h3 {
+    font-family: var(--font-display);
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    margin: 0 0 0.4rem;
+  }
+  .rl-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+  .rl-card {
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    padding: 0.5rem 0.6rem;
+    background: var(--surface2);
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+  .rl-card-head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  .rl-card-name { font-size: 0.8rem; font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
+  .rl-tag {
+    font-size: 0.62rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 0.08rem 0.4rem;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text2);
+  }
+  .rl-tag-template { border-color: var(--accent); color: var(--text); }
+  .rl-meta { font-size: 0.68rem; color: var(--text2); }
+  .rl-desc { margin: 0; font-size: 0.73rem; color: var(--text2); line-height: 1.35; overflow-wrap: anywhere; }
+  .rl-ops {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    color: var(--text-muted);
+    overflow-wrap: anywhere;
+  }
+  .rl-actions { display: flex; justify-content: flex-end; gap: 0.35rem; }
+  .rl-use, .rl-del { font-size: 0.72rem; padding: 0.25rem 0.55rem; }
+  .rl-empty {
+    list-style: none;
+    font-size: 0.74rem;
+    color: var(--text2);
+    padding: 0.5rem 0.6rem;
+    border: 1px dashed var(--border);
+    border-radius: 8px;
+    background: var(--surface2);
+  }
+  .rl-status { margin-right: auto; font-size: 0.72rem; color: var(--text2); }
+
   /* ── PERFILADO DE CORRELACIONES — heatmap (roadmap) ─────────────────── */
   .corr-block { margin-top: 1.1rem; }
   .corr-title {

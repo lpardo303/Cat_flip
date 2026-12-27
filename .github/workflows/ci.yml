@@ -32,6 +32,7 @@ jobs:
           --cov=operations
           --cov=cli
           --cov=connectors
+          --cov=recipes
           --cov-report=term-missing
           --cov-fail-under=93
 

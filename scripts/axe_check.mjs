@@ -1,11 +1,12 @@
 // Gate de accesibilidad (F3.4 + dark mode automático + temas + nuevo
 // front Tech Labs): abre Cat_flip con Playwright y ejecuta axe (WCAG 2.0
-// A/AA) en 19 corridas — la página base en modo Automático con el sistema
+// A/AA) en 24 corridas — la página base en modo Automático con el sistema
 // en oscuro (prefers-color-scheme, perfil sin localStorage); tema claro y
-// oscuro explícitos sobre 7 superficies (página base, modal «Receta desde
+// oscuro explícitos sobre 9 superficies (página base, modal «Receta desde
 // CSV», modal Multi-File Batch Merge, modal de conectores demo, modal de
-// validación de esquema, la pestaña Diagnóstico con el heatmap y el panel
-// de selector de tema abierto — con el catálogo de énfasis incluido); y
+// origen real, modal de validación de esquema, modal de biblioteca de
+// recetas, la pestaña Diagnóstico con el heatmap y el panel de selector de
+// tema abierto — con el catálogo de énfasis incluido); y
 // las 4 paletas extra (Aurora, Solar, Aurora oscuro, Solar oscuro), libres
 // para todos, comprobando en cada una su paleta real aplicada.
 // Además verifica que el cambio en vivo del sistema re-aplica el tema
@@ -181,6 +182,16 @@ try {
     await page.waitForSelector('#csvrecipe-overlay.open');
     await runAxe(page, `modal receta-desde-CSV (${theme})`);
     await page.evaluate(() => closeCsvRecipe());
+
+    // Modal de biblioteca local de recetas (guardadas, recientes y plantillas)
+    await page.evaluate(async () => { await openRecipeLibrary(); });
+    await page.waitForSelector('#recipes-overlay.open');
+    await page.waitForFunction(
+      () => document.querySelectorAll('#rl-templates .rl-card').length > 0,
+      null, { timeout: 10000 },
+    );
+    await runAxe(page, `modal biblioteca-recetas (${theme})`);
+    await page.evaluate(() => closeRecipeLibrary());
 
     // Modal Multi-File Batch Merge (nueva superficie): consolidación de 2
     // archivos con esquemas distintos → chips, matriz de encabezados y
