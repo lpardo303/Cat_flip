@@ -2330,9 +2330,6 @@ def update_install():
     permiso extra al manifiesto). Todo fallo es Best-effort: JSON con
     `error` y estado accionable, sin dejar ficheros temporales.
     """
-    data, error = _json_objeto(permitir_vacio=True)
-    if error:
-        return error
     if not _UPDATE_LOCK.acquire(blocking=False):
         return jsonify({"error": "Ya hay una actualización en curso."}), 409
     try:

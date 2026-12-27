@@ -149,7 +149,7 @@ def test_hint_de_flatpak_y_dev():
 def test_nombres_de_asset_por_formato():
     assert updater.asset_name("appimage", "v1.6.3") == "CatFlip-1.6.3-x86_64.AppImage"
     assert updater.asset_name("windows", "v1.6.3") == "CatFlip-1.6.3-x64.exe"
-    assert updater.asset_name("flatpak", "1.6.3") == "CatFlip-1.6.3.flatpak"
+    assert updater.asset_name("flatpak", "1.6.3") is None
     assert updater.asset_name("dev", "v1.6.3") is None
     assert updater.asset_name("appimage", "nightly") is None
     assert updater.asset_name("appimage", None) is None
@@ -221,19 +221,16 @@ def test_expected_sha256_suma_malformada_o_error_de_red():
 
 
 # ── Descarga y verificación ─────────────────────────────────────────────
-def test_download_verifica_sha256_y_reporta_progreso(tmp_path):
+def test_download_verifica_sha256(tmp_path):
     digest = hashlib.sha256(APPIMAGE_BYTES).hexdigest()
     dest = tmp_path / "paquete"
-    progreso = []
     asset = {"name": "a", "url": "https://example.test/a"}
     size = updater._download(
         asset, str(dest), digest,
         open_url=lambda u: FakeResp(APPIMAGE_BYTES, chunk=4),
-        on_progress=progreso.append,
     )
     assert size == len(APPIMAGE_BYTES)
     assert dest.read_bytes() == APPIMAGE_BYTES
-    assert progreso[-1] == len(APPIMAGE_BYTES)
 
 
 def test_download_hash_incorrecto_borra_el_temporal(tmp_path):
@@ -506,12 +503,6 @@ def test_endpoint_una_actualizacion_a_la_vez(client, monkeypatch):
         assert "actualización en curso" in resp.get_json()["error"]
     finally:
         app_module._UPDATE_LOCK.release()
-
-
-def test_endpoint_rechaza_cuerpo_no_objeto(client):
-    resp = client.post("/update/install", data="no-json", content_type="application/json")
-    assert resp.status_code == 400
-    assert "JSON" in resp.get_json()["error"]
 
 
 def test_endpoint_exige_token(client, monkeypatch):

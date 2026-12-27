@@ -39,7 +39,6 @@ CHUNK = 64 * 1024
 SUMS_ASSET = {
     "appimage": "SHA256SUMS.appimage",
     "windows": "SHA256SUMS.windows",
-    "flatpak": "SHA256SUMS.flatpak",
 }
 
 
@@ -123,8 +122,6 @@ def asset_name(kind, tag):
         return f"CatFlip-{version}-x86_64.AppImage"
     if kind == "windows":
         return f"CatFlip-{version}-x64.exe"
-    if kind == "flatpak":
-        return f"CatFlip-{version}.flatpak"
     return None
 
 
@@ -212,7 +209,7 @@ def expected_sha256(release, asset, kind, open_url=None):
     return None
 
 
-def _download(asset, dest, digest, open_url=None, on_progress=None):
+def _download(asset, dest, digest, open_url=None):
     """Descarga `asset` en `dest`, verifica SHA-256 y devuelve el tamaño."""
     opener = _default_open_url if open_url is None else open_url
     hasher = hashlib.sha256()
@@ -228,8 +225,6 @@ def _download(asset, dest, digest, open_url=None, on_progress=None):
                     raise UpdateError("El paquete de actualización supera el tamaño máximo.", 502)
                 hasher.update(chunk)
                 fh.write(chunk)
-                if on_progress:
-                    on_progress(total)
     except UpdateError:
         _remove(dest)
         raise
@@ -254,7 +249,7 @@ def _remove(path):
 
 
 # ── Instalación por formato ─────────────────────────────────────────────
-def _apply_appimage(asset, digest, environ, open_url=None, on_progress=None):
+def _apply_appimage(asset, digest, environ, open_url=None):
     target = environ.get("APPIMAGE")
     if not target or not os.path.isfile(target):
         raise UpdateError("No se encontró el AppImage en ejecución ($APPIMAGE).", 409)
@@ -267,25 +262,17 @@ def _apply_appimage(asset, digest, environ, open_url=None, on_progress=None):
             409,
         )
     tmp = os.path.join(directory, f".{asset['name']}.descarga")
-    size = _download(asset, tmp, digest, open_url=open_url, on_progress=on_progress)
+    size = _download(asset, tmp, digest, open_url=open_url)
     try:
         os.chmod(tmp, 0o755)
         os.replace(tmp, target)
     except OSError as exc:
         _remove(tmp)
         raise UpdateError(f"No se pudo reemplazar el AppImage: {exc}", 500)
-    return {
-        "ok": True,
-        "installed": True,
-        "restart_required": True,
-        "version": _version_from_tag(asset["name"].split("-")[1]) or "",
-        "path": target,
-        "bytes": size,
-        "message": (
-            "AppImage actualizado. Cierra y vuelve a abrir Cat_flip para usar "
-            "la nueva versión."
-        ),
-    }
+    return target, size, (
+        "AppImage actualizado. Cierra y vuelve a abrir Cat_flip para usar "
+        "la nueva versión."
+    )
 
 
 def windows_updater_script(new_exe, target_exe, pid):
@@ -313,8 +300,7 @@ def windows_updater_script(new_exe, target_exe, pid):
     )
 
 
-def _apply_windows(asset, digest, environ, open_url=None, on_progress=None,
-                   exe_path=None, pid=None):
+def _apply_windows(asset, digest, environ, open_url=None, exe_path=None, pid=None):
     target = exe_path or getattr(sys, "executable", "")
     if not target or not os.path.isfile(target):
         raise UpdateError("No se encontró el ejecutable en uso.", 409)
@@ -325,7 +311,7 @@ def _apply_windows(asset, digest, environ, open_url=None, on_progress=None,
     except OSError as exc:
         raise UpdateError(f"No se pudo crear la carpeta de actualizaciones: {exc}", 500)
     new_exe = os.path.join(updates_dir, asset["name"])
-    size = _download(asset, new_exe, digest, open_url=open_url, on_progress=on_progress)
+    size = _download(asset, new_exe, digest, open_url=open_url)
     script = os.path.join(updates_dir, "aplicar_actualizacion.cmd")
     contenido = windows_updater_script(new_exe, target, os.getpid() if pid is None else pid)
     try:
@@ -344,26 +330,15 @@ def _apply_windows(asset, digest, environ, open_url=None, on_progress=None,
         subprocess.Popen(["cmd", "/c", script], creationflags=flags, close_fds=True)
     except OSError as exc:
         raise UpdateError(f"No se pudo lanzar el actualizador: {exc}", 500)
-    return {
-        "ok": True,
-        "installed": True,
-        "restart_required": True,
-        "version": _version_from_tag(asset["name"].split("-")[1]) or "",
-        "path": target,
-        "bytes": size,
-        "message": (
-            "Actualización descargada. Cierra Cat_flip: el actualizador "
-            "reemplazará el ejecutable y abrirá la nueva versión."
-        ),
-    }
+    return target, size, (
+        "Actualización descargada. Cierra Cat_flip: el actualizador "
+        "reemplazará el ejecutable y abrirá la nueva versión."
+    )
 
 
-def apply_update(release, kind, environ=None, open_url=None, on_progress=None,
-                 exe_path=None, pid=None):
+def apply_update(release, kind, environ=None, open_url=None, exe_path=None, pid=None):
     """Descarga, verifica e instala la release para el formato detectado."""
     env = os.environ if environ is None else environ
-    if kind == "flatpak":
-        raise UpdateError(update_hint("flatpak"), 409)
     if not can_self_update(kind):
         raise UpdateError(update_hint(kind) or "Este formato no se actualiza solo.", 409)
     asset = pick_asset(release, kind)
@@ -378,13 +353,17 @@ def apply_update(release, kind, environ=None, open_url=None, on_progress=None,
             502,
         )
     if kind == "appimage":
-        return _apply_appimage(asset, digest, env, open_url=open_url, on_progress=on_progress)
-    return _apply_windows(
-        asset,
-        digest,
-        env,
-        open_url=open_url,
-        on_progress=on_progress,
-        exe_path=exe_path,
-        pid=pid,
-    )
+        path, size, message = _apply_appimage(asset, digest, env, open_url=open_url)
+    else:
+        path, size, message = _apply_windows(
+            asset, digest, env, open_url=open_url, exe_path=exe_path, pid=pid
+        )
+    return {
+        "ok": True,
+        "installed": True,
+        "restart_required": True,
+        "version": _version_from_tag(release.get("tag_name") if isinstance(release, dict) else None) or "",
+        "path": path,
+        "bytes": size,
+        "message": message,
+    }
