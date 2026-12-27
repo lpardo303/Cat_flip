@@ -214,6 +214,12 @@ try {
     await runAxe(page, `modal conector-webhook (${theme})`);
     await page.evaluate(() => closeConnector());
 
+    // Modal de origen real (conector de entrada de solo lectura)
+    await page.evaluate(() => openConnector('s3_import'));
+    await page.waitForSelector('#connector-overlay.open');
+    await runAxe(page, `modal origen-s3 (${theme})`);
+    await page.evaluate(() => closeConnector());
+
     // Modal de validación de esquema (reglas no-nulo/único/regex/rango):
     // se añade y aplica una regla real para que el resumen tenga contenido.
     // En la 2ª pasada (tema oscuro) la regla ya existe → addSchemaRule la

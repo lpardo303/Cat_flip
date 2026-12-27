@@ -127,3 +127,41 @@ def test_rollback_tras_fallo_no_deja_tabla_a_medias():
     with _connect() as conn, conn.cursor() as cur:
         cur.execute("SELECT count(*), min(id) FROM public.smoke_rollback")
         assert cur.fetchone() == (1, 1)
+
+
+def test_import_read_only_con_limite_real():
+    """Lee de una tabla real con SELECT limitado y sesión read only."""
+    with _connect() as conn, conn.cursor() as cur:
+        cur.execute("DROP TABLE IF EXISTS public.smoke_import")
+        cur.execute("CREATE TABLE public.smoke_import (id bigint, nombre text)")
+        cur.execute(
+            "INSERT INTO public.smoke_import VALUES (1, 'uno'), (2, 'dos'), (3, 'tres')"
+        )
+    df, info = C.import_from_postgres(C.clean_conn_params(_PARAMS), "smoke_import", limit=2)
+    assert list(df.columns) == ["id", "nombre"]
+    assert df.to_dict("records") == [
+        {"id": 1, "nombre": "uno"},
+        {"id": 2, "nombre": "dos"},
+    ]
+    assert info == {
+        "success": True,
+        "schema": "public",
+        "table": "smoke_import",
+        "limit": 2,
+        "rows": 2,
+        "columns": 2,
+        "truncated": True,
+        "read_only": True,
+    }
+
+
+def test_import_es_realmente_read_only_en_postgres():
+    """La sesión `read_only=True` rechaza un INSERT aunque el usuario pueda."""
+    psycopg = __import__("psycopg")
+    params = C.clean_conn_params(_PARAMS)
+    with psycopg.connect(**params) as conn:
+        conn.read_only = True
+        with pytest.raises(Exception):
+            with conn.cursor() as cur:
+                cur.execute("INSERT INTO public.smoke_import VALUES (99, 'mal')")
+        conn.rollback()

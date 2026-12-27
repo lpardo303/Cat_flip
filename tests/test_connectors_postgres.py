@@ -30,9 +30,11 @@ from connectors import ConnectorError, clean_conn_params, pg_type_for, quote_ide
 
 # ── Driver falso (grabador de sentencias) ─────────────────────────────
 class FakeCursor:
-    def __init__(self, log):
+    def __init__(self, log, rows=None, description=None):
         self.log = log
         self._rows = None
+        self.rows = rows
+        self.description = description
 
     def __enter__(self):
         return self
@@ -41,12 +43,13 @@ class FakeCursor:
         return False
 
     def execute(self, sql, params=None):
-        self.log.append(("execute", sql))
-        self._rows = (
-            [("PostgreSQL 16.2 on x86_64 compiled by gcc",)]
-            if "version()" in sql
-            else None
-        )
+        self.log.append(("execute", sql, params))
+        if "version()" in sql:
+            self._rows = [("PostgreSQL 16.2 on x86_64 compiled by gcc",)]
+        elif sql.lstrip().upper().startswith("SELECT"):
+            self._rows = self.rows
+        else:
+            self._rows = None
 
     def executemany(self, sql, seq):
         rows = [tuple(r) for r in seq]
@@ -55,11 +58,26 @@ class FakeCursor:
     def fetchone(self):
         return self._rows[0] if self._rows else None
 
+    def fetchall(self):
+        return list(self._rows or [])
+
 
 class FakeConn:
-    def __init__(self, log, kwargs):
+    def __init__(self, log, kwargs, rows=None, description=None):
         self.log = log
         self.kwargs = kwargs
+        self._rows = rows
+        self._description = description
+        self._read_only = False
+
+    @property
+    def read_only(self):
+        return self._read_only
+
+    @read_only.setter
+    def read_only(self, value):
+        self._read_only = value
+        self.log.append(("read_only", value))
 
     def __enter__(self):
         return self
@@ -72,7 +90,7 @@ class FakeConn:
         return False
 
     def cursor(self):
-        return FakeCursor(self.log)
+        return FakeCursor(self.log, self._rows, self._description)
 
 
 class FakePsycopg:
@@ -80,15 +98,17 @@ class FakePsycopg:
 
     __version__ = "3.3.6-fake"
 
-    def __init__(self, log, fail=None):
+    def __init__(self, log, fail=None, rows=None, description=None):
         self.log = log
         self.fail = fail  # mensaje de error a simular al conectar
+        self.rows = rows
+        self.description = description
 
     def connect(self, **kwargs):
         self.log.append(("connect", kwargs))
         if self.fail:
             raise RuntimeError(self.fail)
-        return FakeConn(self.log, kwargs)
+        return FakeConn(self.log, kwargs, self.rows, self.description)
 
 
 @pytest.fixture()
@@ -476,3 +496,171 @@ def test_test_connection_fallida_devuelve_400(client, licensed, monkeypatch):
     assert resp.status_code == 400
     assert "No se pudo conectar" in resp.get_json()["error"]
     assert ("commit",) not in log
+
+
+# ── 7. Importación desde Postgres (solo lectura y con límite) ─────────
+def _import_publish_fake(monkeypatch, rows=None, description=None, fail=None):
+    log = []
+    fake = FakePsycopg(
+        log,
+        fail=fail,
+        rows=rows if rows is not None else [("Ana", 30), ("Luis", 25), ("Marta", 41)],
+        description=description if description is not None else [("nombre",), ("edad",)],
+    )
+    monkeypatch.setattr(connectors, "_load_psycopg", lambda: fake)
+    return log
+
+
+def _import_payload(**extra):
+    base = {
+        "host": "db.local",
+        "dbname": "analitica",
+        "user": "lector",
+        "password": "secreta-123",
+        "table": "empleados",
+    }
+    base.update(extra)
+    return base
+
+
+def test_clean_import_limit_valida_y_normaliza():
+    assert connectors.clean_import_limit(None) == connectors.DEFAULT_IMPORT_LIMIT
+    assert connectors.clean_import_limit("") == connectors.DEFAULT_IMPORT_LIMIT
+    assert connectors.clean_import_limit(" 25 ") == 25
+    assert connectors.clean_import_limit(1) == 1
+    assert connectors.clean_import_limit(connectors.MAX_IMPORT_LIMIT) == connectors.MAX_IMPORT_LIMIT
+    for bad in (0, -1, connectors.MAX_IMPORT_LIMIT + 1, True, 1.5, "abc", [], {}):
+        with pytest.raises(ConnectorError, match="límite de filas"):
+            connectors.clean_import_limit(bad)
+
+
+def test_import_from_postgres_lee_con_select_limitado_y_read_only(monkeypatch):
+    log = _import_publish_fake(monkeypatch)
+    df, info = connectors.import_from_postgres(
+        clean_conn_params(_import_payload()), "empleados", limit=2
+    )
+    assert list(df.columns) == ["nombre", "edad"]
+    assert df.to_dict("records") == [
+        {"nombre": "Ana", "edad": 30},
+        {"nombre": "Luis", "edad": 25},
+    ]
+    assert info == {
+        "success": True,
+        "schema": "public",
+        "table": "empleados",
+        "limit": 2,
+        "rows": 2,
+        "columns": 2,
+        "truncated": True,
+        "read_only": True,
+    }
+    # La sesión se abre en read only antes de consultar (defensa real)
+    assert ("read_only", True) in log
+    execute = [e for e in log if e[0] == "execute"][0]
+    assert execute[1] == 'SELECT * FROM "public"."empleados" LIMIT %s'
+    assert execute[2] == (3,)  # pide limit + 1 para detectar truncado
+    assert all("INSERT" not in e[1] and "DROP" not in e[1] for e in log if e[0] == "execute")
+
+
+def test_import_from_postgres_sin_truncar(monkeypatch):
+    log = _import_publish_fake(monkeypatch, rows=[("Ana", 30)], description=[("nombre",), ("edad",)])
+    df, info = connectors.import_from_postgres(
+        clean_conn_params(_import_payload()), "empleados", limit=10
+    )
+    assert len(df) == 1
+    assert info["truncated"] is False
+    assert info["limit"] == 10
+    assert ("read_only", True) in log
+
+
+def test_import_from_postgres_identificador_hostil_se_comilla(monkeypatch):
+    log = _import_publish_fake(monkeypatch)
+    tabla = 'x"; drop table usuarios; --'
+    _, info = connectors.import_from_postgres(
+        clean_conn_params(_import_payload()), tabla, schema="Datos Sucios"
+    )
+    assert info["table"] == tabla
+    sql = [e[1] for e in log if e[0] == "execute"][0]
+    assert sql == (
+        'SELECT * FROM "Datos Sucios"."x""; drop table usuarios; --" LIMIT %s'
+    )
+    # El identificador queda entre comillas dobladas: los «;» no cierran SQL
+    assert sql.startswith('SELECT * FROM "Datos Sucios"."x"";')
+    assert sql.endswith('--" LIMIT %s')
+
+
+def test_import_from_postgres_cursor_description_por_nombre(monkeypatch):
+    class Col:
+        def __init__(self, name):
+            self.name = name
+
+    _import_publish_fake(monkeypatch, rows=[(1, "a")], description=[Col("id"), Col("nombre")])
+    df, _ = connectors.import_from_postgres(clean_conn_params(_import_payload()), "t")
+    assert list(df.columns) == ["id", "nombre"]
+
+
+def test_import_from_postgres_fallo_enmascara_password(monkeypatch):
+    log = _import_publish_fake(
+        monkeypatch, fail='password authentication failed for "lector" secreta-123'
+    )
+    with pytest.raises(ConnectorError) as excinfo:
+        connectors.import_from_postgres(clean_conn_params(_import_payload()), "t")
+    msg = str(excinfo.value)
+    assert "No se pudo leer de Postgres" in msg
+    assert "secreta-123" not in msg
+    assert "***" in msg
+    assert ("read_only", True) not in log
+
+
+def test_import_postgres_endpoint_carga_dataset_y_resetea_estado(client, monkeypatch):
+    log = _import_publish_fake(monkeypatch)
+    app_module.op_history = [{"op": "trim", "params": {}}]
+    app_module.schema_rules = [{"column": "x", "rule": "not_null"}]
+    resp = client.post(
+        "/connectors/postgres/import", json=_import_payload(limit=2, schema="analitica")
+    )
+    assert resp.status_code == 200, resp.get_json()
+    data = resp.get_json()
+    assert data["success"] is True
+    assert data["source"] == "postgres"
+    assert data["name"] == "Postgres · analitica.empleados"
+    assert data["rows"] == 2 and data["columns"] == 2
+    assert data["limit"] == 2 and data["truncated"] is True and data["read_only"] is True
+    assert data["data"]["columns"] == ["nombre", "edad"]
+    assert data["data"]["shape"] == [2, 2]
+    assert "# Cargado desde Postgres: analitica.empleados" in data["code"]
+    assert "límite 2 filas" in data["code"]
+    # mismo reset que /upload: dataset nuevo, sin pipeline ni reglas viejas
+    assert list(app_module.current_df.columns) == ["nombre", "edad"]
+    assert len(app_module.history) == 1
+    assert app_module.op_history == []
+    assert app_module.schema_rules == []
+    assert ("read_only", True) in log
+
+
+def test_import_postgres_valida_limite_y_tabla(client, monkeypatch):
+    _import_publish_fake(monkeypatch)
+    for bad in (0, connectors.MAX_IMPORT_LIMIT + 1, "abc"):
+        resp = client.post("/connectors/postgres/import", json=_import_payload(limit=bad))
+        assert resp.status_code == 400
+        assert "límite de filas" in resp.get_json()["error"]
+    resp = client.post("/connectors/postgres/import", json=_import_payload(table="   "))
+    assert resp.status_code == 400
+    assert "tabla" in resp.get_json()["error"]
+    assert app_module.current_df is None
+
+
+def test_import_postgres_sin_driver_error_accionable(client, monkeypatch):
+    monkeypatch.setitem(sys.modules, "psycopg", None)
+    resp = client.post("/connectors/postgres/import", json=_import_payload())
+    assert resp.status_code == 400
+    assert "requirements-connectors.txt" in resp.get_json()["error"]
+
+
+def test_import_sin_datos_no_requiere_dataset_previo(client, monkeypatch):
+    """A diferencia de /export, /import funciona con la sesión vacía."""
+    _import_publish_fake(monkeypatch)
+    assert app_module.current_df is None
+    resp = client.post("/connectors/postgres/import", json=_import_payload())
+    assert resp.status_code == 200, resp.get_json()
+    assert app_module.current_df is not None

@@ -15,6 +15,7 @@ El SDK se sustituye con un doble inyectado en ``sys.modules["boto3"]``:
 estos tests no tocan red ni necesitan credenciales.
 """
 
+import io
 import sys
 
 import pandas as pd
@@ -33,15 +34,32 @@ from connectors import test_s3_connection as s3_probe
 
 
 # ── Driver falso (doble de boto3) ─────────────────────────────────────
+class _FakeBody:
+    def __init__(self, data):
+        self._buf = io.BytesIO(data)
+        self.closed = False
+
+    def read(self):
+        return self._buf.read()
+
+    def close(self):
+        self.closed = True
+        self._buf.close()
+
+
 class FakeS3Client:
     """Doble de `boto3.client("s3")`: registra llamadas y simula fallos."""
 
-    def __init__(self, bucket_ok=True, object_exists=False, put_error=None):
+    def __init__(self, bucket_ok=True, object_exists=False, put_error=None,
+                 get_body=b"", get_error=None):
         self.bucket_ok = bucket_ok
         self.object_exists = object_exists
         self.put_error = put_error
+        self.get_body = get_body
+        self.get_error = get_error
         self.calls = []
         self.body = None
+        self.last_read_body = None
 
     def head_bucket(self, Bucket):
         self.calls.append(("head_bucket", Bucket))
@@ -61,6 +79,14 @@ class FakeS3Client:
             raise self.put_error
         self.body = Body
         return {}
+
+    def get_object(self, Bucket, Key):
+        self.calls.append(("get_object", Bucket, Key))
+        if self.get_error is not None:
+            raise self.get_error
+        body = _FakeBody(self.get_body)
+        self.last_read_body = body
+        return {"Body": body}
 
 
 class LeakyClient(FakeS3Client):
@@ -390,3 +416,142 @@ def test_export_s3_end_to_end(client, fake_boto3):
     assert fake.fake_client.calls[-1] == (
         "put_object", "catflip-datos", "salida.csv"
     )
+
+
+# ── Importación desde S3 (solo GET y con límite) ──────────────────────
+def _s3_import_payload(**extra):
+    base = {"bucket": "catflip-datos", "region": "eu-west-1", "prefix": "etl/datos"}
+    base.update(extra)
+    return base
+
+
+def test_import_s3_csv_con_limite_y_solo_get_object(fake_boto3):
+    csv = b"id,nombre\n1,Ana\n2,Luis\n3,Marta\n"
+    fake = fake_boto3(FakeS3Client(get_body=csv))
+    df, info = connectors.import_from_s3(
+        clean_s3_params(_s3_import_payload()), "empleados.csv", limit=2
+    )
+    assert list(df.columns) == ["id", "nombre"]
+    assert df.to_dict("records") == [
+        {"id": 1, "nombre": "Ana"},
+        {"id": 2, "nombre": "Luis"},
+    ]
+    assert info == {
+        "success": True,
+        "bucket": "catflip-datos",
+        "key": "etl/datos/empleados.csv",
+        "limit": 2,
+        "rows": 2,
+        "columns": 2,
+        "truncated": True,
+        "read_only": True,
+    }
+    # Solo lectura: la única llamada al cliente es get_object
+    assert fake.fake_client.calls == [("get_object", "catflip-datos", "etl/datos/empleados.csv")]
+    assert fake.fake_client.last_read_body.closed is True
+
+
+def test_import_s3_tsv_sin_truncar(fake_boto3):
+    fake_boto3(FakeS3Client(get_body=b"a\tb\n1\tx\n2\ty\n"))
+    df, info = connectors.import_from_s3(
+        clean_s3_params(_s3_import_payload()), "datos.tsv", limit=5
+    )
+    assert list(df.columns) == ["a", "b"]
+    assert info["rows"] == 2 and info["truncated"] is False
+
+
+def test_import_s3_json_y_parquet(fake_boto3):
+    fake = fake_boto3(FakeS3Client(get_body=b'[{"a": 1, "b": "x"}, {"a": 2, "b": "y"}]'))
+    df, info = connectors.import_from_s3(
+        clean_s3_params(_s3_import_payload()), "datos.json", limit=5
+    )
+    assert df.to_dict("records") == [{"a": 1, "b": "x"}, {"a": 2, "b": "y"}]
+    assert info["rows"] == 2
+
+    buf = io.BytesIO()
+    pd.DataFrame({"a": [1, 2], "b": ["x", "y"]}).to_parquet(buf, index=False)
+    fake_boto3(FakeS3Client(get_body=buf.getvalue()))
+    df, info = connectors.import_from_s3(
+        clean_s3_params(_s3_import_payload()), "datos.parquet", limit=1
+    )
+    assert df.to_dict("records") == [{"a": 1, "b": "x"}]
+    assert info["truncated"] is True and info["limit"] == 1
+
+
+@pytest.mark.parametrize("key", ["datos.txt", "sin_extension", "datos.xlsx"])
+def test_import_s3_extension_no_soportada(fake_boto3, key):
+    fake = fake_boto3(FakeS3Client(get_body=b"x"))
+    with pytest.raises(ConnectorError, match="S3 solo puede importar"):
+        connectors.import_from_s3(clean_s3_params(_s3_import_payload()), key)
+    assert fake.fake_client.calls == []  # ni siquiera llama al SDK
+
+
+def test_import_s3_valida_clave_y_limite(fake_boto3):
+    fake_boto3(FakeS3Client(get_body=b"a\n1\n"))
+    params = clean_s3_params(_s3_import_payload())
+    with pytest.raises(ConnectorError, match="ruta del objeto"):
+        connectors.import_from_s3(params, "   ")
+    with pytest.raises(ConnectorError, match=r"\.\."):
+        connectors.import_from_s3(params, "../secreto.csv")
+    with pytest.raises(ConnectorError, match="límite de filas"):
+        connectors.import_from_s3(params, "datos.csv", limit=0)
+    with pytest.raises(ConnectorError, match="límite de filas"):
+        connectors.import_from_s3(params, "datos.csv", limit=connectors.MAX_IMPORT_LIMIT + 1)
+
+
+def test_import_s3_error_del_sdk_enmascara_credenciales(fake_boto3):
+    fake_boto3(FakeS3Client(get_error=RuntimeError("403 AccessDenied AKIADEMO s3cr3t")))
+    params = clean_s3_params(_s3_import_payload(
+        aws_access_key_id="AKIADEMO", aws_secret_access_key="s3cr3t"
+    ))
+    with pytest.raises(ConnectorError) as excinfo:
+        connectors.import_from_s3(params, "datos.csv")
+    msg = str(excinfo.value)
+    assert "No se pudo leer de S3" in msg
+    assert "AKIADEMO" not in msg and "s3cr3t" not in msg and "***" in msg
+
+
+def test_import_s3_csv_invalido_es_connector_error(fake_boto3):
+    fake_boto3(FakeS3Client(get_body=b"\xff\xfe\x00basura"))
+    with pytest.raises(ConnectorError, match="No se pudo interpretar"):
+        connectors.import_from_s3(clean_s3_params(_s3_import_payload()), "roto.csv")
+
+
+def test_import_s3_sin_driver_error_accionable(monkeypatch):
+    monkeypatch.setitem(sys.modules, "boto3", None)
+    with pytest.raises(ConnectorError, match="requirements-connectors.txt"):
+        connectors.import_from_s3(clean_s3_params(_s3_import_payload()), "datos.csv")
+
+
+def test_import_s3_endpoint_carga_dataset_y_resetea_estado(client, fake_boto3):
+    fake = fake_boto3(FakeS3Client(get_body=b"id,nombre\n1,Ana\n2,Luis\n3,Marta\n"))
+    app_module.op_history = [{"op": "trim", "params": {}}]
+    resp = client.post(
+        "/connectors/s3/import",
+        json=_s3_import_payload(key="empleados.csv", limit=2),
+    )
+    assert resp.status_code == 200, resp.get_json()
+    data = resp.get_json()
+    assert data["success"] is True
+    assert data["source"] == "s3"
+    assert data["name"] == "S3 · s3://catflip-datos/etl/datos/empleados.csv"
+    assert data["rows"] == 2 and data["columns"] == 2
+    assert data["limit"] == 2 and data["truncated"] is True and data["read_only"] is True
+    assert data["data"]["columns"] == ["id", "nombre"]
+    assert "# Cargado desde S3: s3://catflip-datos/etl/datos/empleados.csv" in data["code"]
+    assert list(app_module.current_df.columns) == ["id", "nombre"]
+    assert len(app_module.history) == 1
+    assert app_module.op_history == []
+    # Solo lectura: nunca put_object ni head_object
+    assert fake.fake_client.calls == [("get_object", "catflip-datos", "etl/datos/empleados.csv")]
+
+
+def test_import_s3_endpoint_valida_limite_y_sin_datos(client, fake_boto3):
+    fake_boto3(FakeS3Client(get_body=b"a\n1\n"))
+    resp = client.post("/connectors/s3/import", json=_s3_import_payload(key="datos.csv", limit=0))
+    assert resp.status_code == 400
+    assert "límite de filas" in resp.get_json()["error"]
+    resp = client.post("/connectors/s3/import", json=_s3_import_payload())
+    assert resp.status_code == 400
+    assert "ruta del objeto" in resp.get_json()["error"]
+    assert app_module.current_df is None

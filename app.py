@@ -33,10 +33,14 @@ from connectors import (
     ConnectorError,
     clean_bq_params,
     clean_conn_params,
+    clean_import_limit,
     clean_s3_params,
     export_to_bigquery,
     export_to_postgres,
     export_to_s3,
+    import_from_bigquery,
+    import_from_postgres,
+    import_from_s3,
     test_bq_connection,
     test_connection,
     test_s3_connection,
@@ -2353,6 +2357,103 @@ def update_install():
 # conector responde con el error accionable que explica cómo instalarlo.
 # La lógica pura (validación, quoting de identificadores, dtypes y driver
 # opcional) vive en `connectors.py`; aquí solo se monta la respuesta.
+
+def _imported_dataset_response(df, code, name, info, source):
+    """Carga un df importado como dataset activo (mismo reset que /upload)."""
+    global current_df, history, code_log, op_history, redo_history, schema_rules, step_ms
+    current_df = normalize_read_nulls(df)
+    full_code = f"import pandas as pd\n\n# Cargar archivo\n{code}"
+    history = [current_df.copy()]
+    code_log = [full_code]
+    op_history = []
+    redo_history = []
+    schema_rules = []
+    step_ms = []
+    payload = {
+        "success": True,
+        "data": df_to_json(current_df),
+        "sheets": [],
+        "code": code_log[-1],
+        "type_suggestions": detect_type_suggestions(current_df),
+        "pii_suggestions": detect_pii_columns(current_df),
+        "detected_encoding": None,
+        "name": name,
+        "source": source,
+    }
+    payload.update(info)
+    return jsonify(payload)
+
+
+@app.route("/connectors/postgres/import", methods=["POST"])
+def connectors_postgres_import():
+    """Lee una tabla de Postgres con SELECT limitado y la vuelve dataset."""
+    data, error = _json_objeto(permitir_vacio=True)
+    if error:
+        return error
+    try:
+        params = clean_conn_params(data)
+        table = data.get("table")
+        if not isinstance(table, str) or not table.strip():
+            raise ConnectorError("Falta el campo obligatorio «tabla» (table).")
+        schema = data.get("schema") or "public"
+        if not isinstance(schema, str) or not schema.strip():
+            raise ConnectorError("El esquema debe ser texto (por defecto «public»).")
+        limit = clean_import_limit(data.get("limit"))
+        df, info = import_from_postgres(
+            params, table.strip(), schema=schema.strip(), limit=limit
+        )
+    except ConnectorError as e:
+        return jsonify({"error": str(e)}), e.status
+    name = f"Postgres · {info['schema']}.{info['table']}"
+    code = (
+        f"# Cargado desde Postgres: {info['schema']}.{info['table']} "
+        f"(SELECT, límite {info['limit']} filas, solo lectura)"
+    )
+    return _imported_dataset_response(df, code, name, info, "postgres")
+
+
+@app.route("/connectors/s3/import", methods=["POST"])
+def connectors_s3_import():
+    """Descarga un objeto S3 (GET) y lo vuelve el dataset activo."""
+    data, error = _json_objeto(permitir_vacio=True)
+    if error:
+        return error
+    try:
+        params = clean_s3_params(data)
+        limit = clean_import_limit(data.get("limit"))
+        df, info = import_from_s3(params, data.get("key"), limit=limit)
+    except ConnectorError as e:
+        return jsonify({"error": str(e)}), e.status
+    name = f"S3 · s3://{info['bucket']}/{info['key']}"
+    code = (
+        f"# Cargado desde S3: s3://{info['bucket']}/{info['key']} "
+        f"(GET, límite {info['limit']} filas, solo lectura)"
+    )
+    return _imported_dataset_response(df, code, name, info, "s3")
+
+
+@app.route("/connectors/bigquery/import", methods=["POST"])
+def connectors_bigquery_import():
+    """Lee una tabla de BigQuery con SELECT limitado y la vuelve dataset."""
+    data, error = _json_objeto(permitir_vacio=True)
+    if error:
+        return error
+    try:
+        params = clean_bq_params(data)
+        table = data.get("table")
+        if not isinstance(table, str) or not table.strip():
+            raise ConnectorError("Falta el campo obligatorio «tabla» (table).")
+        limit = clean_import_limit(data.get("limit"))
+        df, info = import_from_bigquery(params, table.strip(), limit=limit)
+    except ConnectorError as e:
+        return jsonify({"error": str(e)}), e.status
+    name = f"BigQuery · {info['project']}.{info['dataset']}.{info['table']}"
+    code = (
+        f"# Cargado desde BigQuery: {info['project']}.{info['dataset']}.{info['table']} "
+        f"(SELECT, límite {info['limit']} filas, solo lectura)"
+    )
+    return _imported_dataset_response(df, code, name, info, "bigquery")
+
 
 @app.route("/connectors/postgres/test", methods=["POST"])
 def connectors_postgres_test():

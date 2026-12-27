@@ -1436,6 +1436,59 @@ const CONNECTORS = {
       { id: 'bq-mode', label: 'Si la tabla existe', type: 'select', options: ['Reemplazar tabla', 'Añadir filas'] },
     ],
   },
+  // ── Conectores de ENTRADA (solo lectura) ──────────────────────────────
+  postgres_import: {
+    name: 'PostgreSQL (origen)',
+    real: true,
+    import: true,
+    badge: 'REAL · SOLO LECTURA',
+    action: 'Importar a Cat_flip',
+    warn: 'Conexión real de solo lectura: se ejecuta un SELECT con límite sobre la tabla origen y la sesión de Postgres se abre en modo read only. Usa un usuario con permisos de solo lectura.',
+    fields: [
+      { id: 'pg-host', label: 'Host', placeholder: '127.0.0.1', required: true },
+      { id: 'pg-port', label: 'Puerto', placeholder: '5432' },
+      { id: 'pg-dbname', label: 'Base de datos', placeholder: 'analytics', required: true },
+      { id: 'pg-user', label: 'Usuario (solo lectura)', placeholder: 'lector', required: true },
+      { id: 'pg-password', label: 'Contraseña', type: 'password', placeholder: 'opcional si tu entorno la maneja' },
+      { id: 'pg-schema', label: 'Esquema', placeholder: 'public' },
+      { id: 'pg-table', label: 'Tabla origen', placeholder: 'empleados', required: true },
+      { id: 'pg-limit', label: 'Límite de filas (1–100000)', type: 'number', default: '1000', min: 1, max: 100000, required: true },
+    ],
+  },
+  s3_import: {
+    name: 'Amazon S3 (origen)',
+    real: true,
+    import: true,
+    badge: 'REAL · SOLO LECTURA',
+    action: 'Importar a Cat_flip',
+    warn: 'Conexión real de solo lectura: solo se descarga el objeto (GetObject); nunca se escribe en el bucket. Usa credenciales IAM con permiso s3:GetObject. Formatos: .csv, .tsv, .json y .parquet.',
+    fields: [
+      { id: 's3-bucket', label: 'Bucket', placeholder: 'mi-bucket-datos', required: true },
+      { id: 's3-region', label: 'Región', placeholder: 'eu-west-1', required: true },
+      { id: 's3-endpoint', label: 'Endpoint (opcional · MinIO/R2)', placeholder: 'https://s3.eu-west-1.amazonaws.com' },
+      { id: 's3-key-id', label: 'Access key ID (opcional)', placeholder: 'vacío = cadena por defecto de AWS' },
+      { id: 's3-secret', label: 'Secret access key', type: 'password', placeholder: 'vacío = cadena por defecto de AWS' },
+      { id: 's3-prefix', label: 'Prefijo (carpeta)', placeholder: 'etl/datos' },
+      { id: 's3-key', label: 'Ruta del objeto', placeholder: 'empleados.csv', required: true },
+      { id: 's3-limit', label: 'Límite de filas (1–100000)', type: 'number', default: '1000', min: 1, max: 100000, required: true },
+    ],
+  },
+  bigquery_import: {
+    name: 'Google BigQuery (origen)',
+    real: true,
+    import: true,
+    badge: 'REAL · SOLO LECTURA',
+    action: 'Importar a Cat_flip',
+    warn: 'Conexión real de solo lectura: se ejecuta un SELECT limitado; no se carga ni modifica ninguna tabla. Usa una cuenta de servicio con el rol BigQuery Data Viewer (no Editor).',
+    fields: [
+      { id: 'bq-project', label: 'Proyecto', placeholder: 'mi-proyecto-42', required: true },
+      { id: 'bq-dataset', label: 'Dataset', placeholder: 'analytics', required: true },
+      { id: 'bq-table', label: 'Tabla origen', placeholder: 'empleados', required: true },
+      { id: 'bq-creds', label: 'Cuenta de servicio (JSON, opcional)', type: 'password', placeholder: 'vacío = credenciales del entorno (ADC)' },
+      { id: 'bq-location', label: 'Ubicación (opcional)', placeholder: 'US, EU…' },
+      { id: 'bq-limit', label: 'Límite de filas (1–100000)', type: 'number', default: '1000', min: 1, max: 100000, required: true },
+    ],
+  },
 };
 
 let cnKind = null;    // conector abierto (para saber qué validar)
@@ -1444,7 +1497,7 @@ let cnTimer = null;   // animación de la consola
 function openConnector(kind) {
   const cfg = CONNECTORS[kind];
   if (!cfg) return;
-  if (!currentColumns.length) {
+  if (!cfg.import && !currentColumns.length) {
     toast('Carga un archivo antes de usar un destino', 'info');
     return;
   }
@@ -1453,9 +1506,15 @@ function openConnector(kind) {
 
   document.getElementById('cn-name').textContent = cfg.name;
   document.getElementById('cn-form').innerHTML = cfg.fields.map(f => {
-    const input = f.type === 'select'
-      ? `<select id="${f.id}">` + f.options.map(o => `<option>${escapeHtml(o)}</option>`).join('') + '</select>'
-      : `<input type="${f.type || 'text'}" id="${f.id}" placeholder="${escapeHtml(f.placeholder || '')}"${f.required ? ' data-required="1"' : ''}>`;
+    let input;
+    if (f.type === 'select') {
+      input = `<select id="${f.id}">` + f.options.map(o => `<option>${escapeHtml(o)}</option>`).join('') + '</select>';
+    } else {
+      const extra = (f.default !== undefined ? ` value="${escapeHtml(String(f.default))}"` : '')
+        + (f.min !== undefined ? ` min="${f.min}"` : '')
+        + (f.max !== undefined ? ` max="${f.max}"` : '');
+      input = `<input type="${f.type || 'text'}" id="${f.id}" placeholder="${escapeHtml(f.placeholder || '')}"${extra}${f.required ? ' data-required="1"' : ''}>`;
+    }
     return `<label class="cn-field"><span>${escapeHtml(f.label)}</span>${input}</label>`;
   }).join('');
 
@@ -1466,7 +1525,9 @@ function openConnector(kind) {
     'Conector de demostración: la simulación no contacta con ningún servicio y tus datos nunca salen de tu equipo.';
   document.getElementById('cn-console').innerHTML = '';
   document.getElementById('cn-status').textContent = cfg.real
-    ? `Conexión real — nada se envía hasta que pulses ${cfg.action || 'Exportar'}`
+    ? (cfg.import
+      ? 'Conexión real de solo lectura — nada se modifica en el origen'
+      : `Conexión real — nada se envía hasta que pulses ${cfg.action || 'Exportar'}`)
     : 'Modo demo — nada sale de tu equipo';
   const send = document.getElementById('cn-send');
   send.disabled = false;
@@ -1513,10 +1574,13 @@ function sendConnector() {
     return;
   }
 
-  // Conector real: la exportación va al servidor (libre, sin licencia)
+  // Conector real: la exportación/importación va al servidor (libre, sin licencia)
   if (cnKind === 'postgres') return sendPostgres();
   if (cnKind === 's3') return sendS3();
   if (cnKind === 'bigquery') return sendBigQuery();
+  if (cnKind === 'postgres_import') return sendImport('postgres');
+  if (cnKind === 's3_import') return sendImport('s3');
+  if (cnKind === 'bigquery_import') return sendImport('bigquery');
 
   // Simulación animada — NUNCA se abre ninguna conexión (modo demo)
   const rows = currentRawData ? currentRawData.shape[0] : 0;
@@ -1592,9 +1656,54 @@ async function cnPost(path, payload) {
 }
 
 // Payload del conector abierto (el mismo dispatch que sendConnector).
+function importLimit(id) {
+  const raw = pgField(id, '1000');
+  return /^\d+$/.test(raw) ? Number(raw) : raw;
+}
+
+function pgImportPayload() {
+  return {
+    host: pgField('pg-host'),
+    port: pgField('pg-port'),
+    dbname: pgField('pg-dbname'),
+    user: pgField('pg-user'),
+    password: pgField('pg-password'),
+    schema: pgField('pg-schema', 'public'),
+    table: pgField('pg-table'),
+    limit: importLimit('pg-limit'),
+  };
+}
+
+function s3ImportPayload() {
+  return {
+    bucket: pgField('s3-bucket'),
+    region: pgField('s3-region'),
+    endpoint_url: pgField('s3-endpoint'),
+    aws_access_key_id: pgField('s3-key-id'),
+    aws_secret_access_key: pgField('s3-secret'),
+    prefix: pgField('s3-prefix'),
+    key: pgField('s3-key'),
+    limit: importLimit('s3-limit'),
+  };
+}
+
+function bqImportPayload() {
+  return {
+    project: pgField('bq-project'),
+    dataset: pgField('bq-dataset'),
+    table: pgField('bq-table'),
+    credentials: pgField('bq-creds'),
+    location: pgField('bq-location'),
+    limit: importLimit('bq-limit'),
+  };
+}
+
 function cnPayload() {
   if (cnKind === 's3') return s3Payload();
+  if (cnKind === 's3_import') return s3ImportPayload();
   if (cnKind === 'bigquery') return bqPayload();
+  if (cnKind === 'bigquery_import') return bqImportPayload();
+  if (cnKind === 'postgres_import') return pgImportPayload();
   return pgPayload();
 }
 
@@ -1602,10 +1711,11 @@ async function testConnector() {
   const btn = document.getElementById('cn-test');
   const payload = cnPayload();
   btn.disabled = true;
-  if (cnKind === 's3') {
+  const base = cnKind.replace('_import', '');
+  if (base === 's3') {
     cnLog(`$ catflip probe --to s3 --bucket ${payload.bucket}`, 'cn-cmd');
     cnLog(`Comprobando acceso a ${payload.bucket} (${payload.region})…`, 'cn-dim');
-  } else if (cnKind === 'bigquery') {
+  } else if (base === 'bigquery') {
     cnLog(`$ catflip probe --to bigquery --project ${payload.project}`, 'cn-cmd');
     cnLog(`Consultando el proyecto ${payload.project}…`, 'cn-dim');
   } else {
@@ -1613,11 +1723,11 @@ async function testConnector() {
     cnLog(`Conectando a ${payload.host}:${payload.port}/${payload.dbname}…`, 'cn-dim');
   }
   try {
-    const data = await cnPost(`/connectors/${cnKind}/test`, payload);
-    if (cnKind === 's3') {
+    const data = await cnPost(`/connectors/${base}/test`, payload);
+    if (base === 's3') {
       cnLog(`✔ Conexión correcta — ${data.bucket} en ${data.region}`, 'cn-ok');
       toast('Conexión a S3 verificada', 'success');
-    } else if (cnKind === 'bigquery') {
+    } else if (base === 'bigquery') {
       cnLog(`✔ Conexión correcta — ${data.project} (${data.driver})`, 'cn-ok');
       toast('Conexión a BigQuery verificada', 'success');
     } else {
@@ -1746,6 +1856,48 @@ async function sendBigQuery() {
     send.disabled = false;
   }
 }
+// ── Conectores de ENTRADA (solo lectura) ───────────────────────────
+// `sendImport` llama a POST /connectors/<base>/import con el mismo payload
+// de conexión que «Probar conexión» más la tabla/clave y el límite de
+// filas. El backend devuelve el dataset ya con la forma de /upload, así
+// que handleUploadSuccess refresca grid, código, sugerencias y pipeline.
+async function sendImport(base) {
+  const payload = cnPayload();
+  const send = document.getElementById('cn-send');
+  send.disabled = true;
+  document.getElementById('cn-console').innerHTML = '';
+  document.getElementById('cn-status').textContent = 'Importando…';
+  const limit = payload.limit || 1000;
+  if (base === 'postgres') {
+    cnLog(`$ catflip import --from postgres --table ${payload.schema}.${payload.table} --limit ${limit}`, 'cn-cmd');
+    cnLog(`Conectando a ${payload.host}:${payload.port}/${payload.dbname} (solo lectura)…`, 'cn-dim');
+  } else if (base === 's3') {
+    const obj = payload.prefix ? `${payload.prefix}/${payload.key}` : payload.key;
+    cnLog(`$ catflip import --from s3 --bucket ${payload.bucket} --key ${obj} --limit ${limit}`, 'cn-cmd');
+    cnLog(`Descargando s3://${payload.bucket}/${obj} (solo lectura)…`, 'cn-dim');
+  } else {
+    cnLog(`$ catflip import --from bigquery --table ${payload.project}.${payload.dataset}.${payload.table} --limit ${limit}`, 'cn-cmd');
+    cnLog(`Consultando ${payload.project}.${payload.dataset}.${payload.table} (solo lectura)…`, 'cn-dim');
+  }
+  try {
+    const data = await cnPost(`/connectors/${base}/import`, payload);
+    handleUploadSuccess(data, data.name);
+    cnLog(`✔ ${data.rows} fila(s) × ${data.columns} columna(s) importadas desde ${data.name}`, 'cn-ok');
+    if (data.truncated) {
+      cnLog(`⚠ Se alcanzó el límite de ${data.limit} filas: el origen tiene más filas. Sube el límite si necesitas más.`, 'cn-dim');
+    }
+    document.getElementById('cn-status').textContent = 'Importación completada';
+    toast(`Importadas ${data.rows} filas desde ${data.name}`, 'success');
+    if (data.truncated) toast(`Límite de ${data.limit} filas alcanzado: hay más filas en el origen`, 'info');
+  } catch (e) {
+    cnLog(`✘ ${e.message}`, 'cn-err');
+    document.getElementById('cn-status').textContent = 'La importación ha fallado';
+    toast(e.message, 'error');
+  } finally {
+    send.disabled = false;
+  }
+}
+
 // ── VALIDACIÓN DE ESQUEMA — reglas no-nulo / único / regex / rango ──────
 // Reglas que viven en el servidor (se limpian al subir otro archivo) y
 // SOLO anotan: no entran en la receta ni en el script. `svDraft` es el

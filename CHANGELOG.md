@@ -11,6 +11,20 @@ siguiente corte.
 
 ### Añadido
 
+- **Conectores de entrada (solo lectura) para Postgres, S3 y BigQuery:**
+  nueva sección *Origen real* en el panel izquierdo con
+  `POST /connectors/{postgres,s3,bigquery}/import`. Postgres ejecuta un
+  `SELECT` limitado con identificadores comillados y abre la sesión con
+  `read_only=True`; S3 descarga con `GetObject` (nunca escribe) e
+  interpreta CSV/TSV/JSON/Parquet; BigQuery ejecuta un `SELECT` limitado
+  con identificadores validados y nunca carga tablas. Los tres aceptan un
+  **límite de filas** (1–100000, por defecto 1000; se pide `limit + 1` para
+  informar de `truncated`) y devuelven el dataset con la misma forma que
+  `/upload` (reset de pipeline/reglas, sugerencias de tipo y PII, código).
+  Los secretos se enmascaran en los errores y la UI avisa de usar
+  credenciales de solo lectura (usuario sin escritura, IAM `s3:GetObject`,
+  rol BigQuery Data Viewer). Tests unitarios con dobles de los SDK y smokes
+  reales de Postgres y S3 ampliados con la importación.
 - **Nodos clicables en el Linaje:** cada nodo de operación del grafo salta
   a su tarjeta correspondiente en el panel de receta: expande el panel si
   está colapsado, hace scroll, enfoca la tarjeta y la resalta un momento.

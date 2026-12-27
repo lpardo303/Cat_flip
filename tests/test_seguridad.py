@@ -183,8 +183,11 @@ def test_export_formato_raro_sigue_siendo_csv(client):
     "ruta",
     [
         "/connectors/postgres/test",
+        "/connectors/postgres/import",
         "/connectors/s3/test",
+        "/connectors/s3/import",
         "/connectors/bigquery/test",
+        "/connectors/bigquery/import",
     ],
 )
 def test_conectores_json_no_objeto_da_400(client, ruta):
