@@ -8,6 +8,9 @@ dependen del directorio de trabajo ni de archivos del repo.
 """
 import json
 import sqlite3
+import subprocess
+import sys
+from pathlib import Path
 
 import anyio
 import pandas as pd
@@ -465,6 +468,19 @@ def test_sesion_mcp_no_toca_el_estado_global_de_app(mcp):
     }))
     assert app_module.current_df is None
     assert app_module.op_history == []
+
+
+def test_arranque_sin_dependencias_explica_que_falta_y_sale_con_error():
+    """El host recibe un mensaje claro si el intérprete no tiene las deps."""
+    script = Path(__file__).resolve().parent.parent / "mcp_server.py"
+    proc = subprocess.run(
+        [sys.executable, "-S", str(script)],
+        capture_output=True, text=True, timeout=30,
+    )
+    assert proc.returncode == 1
+    assert "Cat_flip MCP no puede arrancar" in proc.stderr
+    assert "requirements.txt" in proc.stderr
+    assert "Traceback" not in proc.stderr
 
 
 def test_raiz_por_defecto_sale_de_variable_de_entorno(tmp_path, monkeypatch):

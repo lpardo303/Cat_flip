@@ -23,6 +23,20 @@ siguiente corte.
   tocar los globals de la app. Requiere `pip install mcp==2.4.1` (añadido a
   `requirements-dev.txt`); tests sin red en `tests/test_mcp_server.py`.
 
+### Solucionado
+
+- **Arranque del servidor MCP en un host real:** con un intérprete sin
+  `mcp` (el `python`/`python3` del sistema, que es lo que suele usar un host
+  MCP si no se le da ruta) el proceso moría con `ModuleNotFoundError: No
+  module named 'mcp'` y el host solo decía «exited before completing the
+  MCP initialize handshake». Ahora `mcp_server.py` imprime en stderr qué
+  paquete falta, con qué intérprete instalarlo y que el host debe usar la
+  ruta absoluta del venv. La configuración de ejemplo del módulo y la nueva
+  sección del README usan `/ruta/al/repo/.venv/bin/python` en vez de
+  `python`; probado con un host MCP real (Copilot CLI): las seis
+  herramientas cargan, recortan, describen, exportan JSON, guardan la
+  receta y devuelven el código.
+
 ### Cambiado
 
 - **Rendimiento (Fase 0 del plan Rust):** tres puntos lentos medidos en la

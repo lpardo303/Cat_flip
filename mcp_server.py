@@ -12,8 +12,12 @@ Uso local (sin puerto ni red):
     python mcp_server.py
 
 Configuración del host (ejemplo):
-    {"command": "python", "args": ["/ruta/a/mcp_server.py"],
+    {"command": "/ruta/al/repo/.venv/bin/python",
+     "args": ["/ruta/al/repo/mcp_server.py"],
      "env": {"CATFLIP_MCP_ROOT": "/ruta/a/mis/datos"}}
+
+El host no hereda el entorno virtual: usa la **ruta absoluta** del
+intérprete que tiene `mcp` y `pandas` instalados, no `python` a secas.
 
 Seguridad:
 - **Raíz confinada:** toda ruta se resuelve y debe quedar dentro de
@@ -33,11 +37,30 @@ Requiere el SDK oficial `mcp` (v2, `MCPServer`): `pip install mcp==2.4.1`.
 import io
 import json
 import os
+import sys
 from pathlib import Path
 
-import pandas as pd
-from mcp.server import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
+
+def _abortar_falta_dependencia(exc):
+    """Mensaje legible para el host cuando el intérprete no tiene las deps."""
+    paquete = exc.name or "dependencias"
+    sys.stderr.write(
+        f"Cat_flip MCP no puede arrancar: falta el paquete '{paquete}' "
+        f"en {sys.executable}.\n"
+        "Instálalo con ese mismo intérprete:\n"
+        f"  {sys.executable} -m pip install -r requirements.txt -r requirements-dev.txt\n"
+        "y configura el host MCP con la ruta absoluta de ese intérprete "
+        "(por ejemplo .venv/bin/python), no con 'python' a secas.\n"
+    )
+    raise SystemExit(1)
+
+
+try:
+    import pandas as pd
+    from mcp.server import MCPServer
+    from mcp.server.mcpserver.exceptions import ToolError
+except ModuleNotFoundError as exc:
+    _abortar_falta_dependencia(exc)
 
 import app as app_module
 import formats
