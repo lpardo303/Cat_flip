@@ -72,6 +72,51 @@ function setDashboardStatus(text) {
   if (el) el.textContent = text;
 }
 
+// El visor de Perspective no da nombre accesible al botón de ajustes de su
+// pestaña y su contador usa un gris con contraste insuficiente (WCAG AA).
+// Se corrige desde fuera del vendor: nombre accesible por atributo y hoja
+// adoptada en el shadow root de la pestaña con un gris legible en ambos temas.
+const DASHBOARD_TAB_A11Y_CSS = '.total { color: light-dark(#5c6066, #c5c9d0) !important; }';
+let dashboardA11yObserver = null;
+
+function polishPerspectiveTab(tab) {
+  const sr = tab.shadowRoot;
+  if (!sr) return;
+  if (!tab.dataset.a11yReady) {
+    try {
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync(DASHBOARD_TAB_A11Y_CSS);
+      sr.adoptedStyleSheets = [...sr.adoptedStyleSheets, sheet];
+    } catch (e) { /* navegador sin hojas adoptadas: el gris queda como venía */ }
+    tab.dataset.a11yReady = '1';
+  }
+  const label = () => {
+    sr.querySelectorAll('.psp-tab-settings').forEach(btn => {
+      if (!btn.hasAttribute('aria-label')) {
+        btn.setAttribute('aria-label', 'Ajustes de la pestaña');
+        btn.setAttribute('title', 'Ajustes de la pestaña');
+      }
+    });
+  };
+  label();
+  if (!tab._a11yObserver) {
+    tab._a11yObserver = new MutationObserver(label);
+    tab._a11yObserver.observe(sr, { childList: true, subtree: true });
+  }
+}
+
+function polishPerspectiveA11y() {
+  const viewer = document.getElementById('dashboard-viewer');
+  if (!viewer) return;
+  viewer.querySelectorAll('perspective-viewer-tab').forEach(polishPerspectiveTab);
+  if (!dashboardA11yObserver) {
+    dashboardA11yObserver = new MutationObserver(() => {
+      viewer.querySelectorAll('perspective-viewer-tab').forEach(polishPerspectiveTab);
+    });
+    dashboardA11yObserver.observe(viewer, { childList: true, subtree: true });
+  }
+}
+
 async function loadDashboard() {
   const empty = document.getElementById('dashboard-empty');
   const wrap = document.getElementById('dashboard-viewer-wrap');
@@ -142,6 +187,7 @@ async function loadDashboard() {
         rows + (rows === 1 ? ' fila' : ' filas') + ' × ' + currentColumns.length +
         ' columnas · Perspective local (WASM) · sin red'
       );
+      polishPerspectiveA11y();
     }
   } catch (err) {
     console.error('Dashboard Perspective:', err);
@@ -167,6 +213,7 @@ async function resetDashboardView() {
   try {
     const tableName = await dashboardTable.get_name();
     await viewer.restore({ table: tableName, ...cfg });
+    polishPerspectiveA11y();
     toast('Vista del dashboard restablecida', 'info');
   } catch (e) {
     toast('No se pudo restablecer la vista del dashboard', 'error');

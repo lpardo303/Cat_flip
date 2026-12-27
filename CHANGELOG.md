@@ -21,7 +21,10 @@ siguiente corte.
   conservar la configuración, y botones *Restablecer vista* / *Recargar*.
   Tests de endpoint (Arrow, nulos, mezcla de tipos a texto, pipeline
   intacto, sin compuerta de calidad) y de assets locales; `node --check`
-  añade `static/js/dashboard.js`.
+  añade `static/js/dashboard.js`; el gate de axe suma la pestaña Dashboard
+  con datos cargados en tema claro y oscuro (26 corridas) y se corrige
+  desde `dashboard.js` el contraste del contador y el nombre accesible del
+  botón de ajustes de la pestaña de Perspective.
 - **Compuerta de calidad en exportación y destinos:** las reglas de esquema
   activas bloquean `POST /export` y los envíos reales a destino
   (`/connectors/{postgres,s3,bigquery}/export`) mientras haya celdas
