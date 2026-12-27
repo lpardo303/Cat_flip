@@ -112,7 +112,7 @@ def test_estaticos_no_exigen_token():
 
 def test_temas_css_no_exigen_token():
     """El <link rel="stylesheet"> del front no puede mandar la cabecera."""
-    for theme_id in ("aurora", "solar"):
+    for theme_id in ("aurora", "solar", "aurora-dark", "solar-dark"):
         resp = _cliente_sin_token().get(f"/themes/{theme_id}.css")
         assert resp.status_code == 200, theme_id
         assert resp.headers["Content-Type"].startswith("text/css")

@@ -1,12 +1,13 @@
 // Gate de accesibilidad (F3.4 + dark mode automático + temas + nuevo
 // front Tech Labs): abre Cat_flip con Playwright y ejecuta axe (WCAG 2.0
-// A/AA) en 17 corridas — la página base en modo Automático con el sistema
+// A/AA) en 19 corridas — la página base en modo Automático con el sistema
 // en oscuro (prefers-color-scheme, perfil sin localStorage); tema claro y
 // oscuro explícitos sobre 7 superficies (página base, modal «Receta desde
 // CSV», modal Multi-File Batch Merge, modal de conectores demo, modal de
 // validación de esquema, la pestaña Diagnóstico con el heatmap y el panel
 // de selector de tema abierto — con el catálogo de énfasis incluido); y
-// las 2 paletas extra (Aurora, Solar), libres para todos.
+// las 4 paletas extra (Aurora, Solar, Aurora oscuro, Solar oscuro), libres
+// para todos, comprobando en cada una su paleta real aplicada.
 // Además verifica que el cambio en vivo del sistema re-aplica el tema
 // (listener del matchMedia en modo 'auto') y escribe violations.json.
 // Sale con código 1 si hay fallos o violaciones, así la CI falla sin
@@ -259,11 +260,22 @@ try {
       checked: document.querySelectorAll('#theme-menu [data-theme-id][aria-checked="true"]').length,
       accents: document.querySelectorAll('#theme-menu .accent-swatch').length,
       accentChecked: document.querySelectorAll('#theme-menu .accent-swatch[aria-checked="true"]').length,
+      items: [...document.querySelectorAll('#theme-menu .theme-menu-group')].map(g => ({
+        title: (g.querySelector('.theme-menu-title') || {}).textContent || '',
+        ids: [...g.querySelectorAll('[data-theme-id]')].map(b => b.dataset.themeId),
+      })),
     }));
-    if (menuItems.themes < 3 || menuItems.groups !== 4 || menuItems.checked !== 1 ||
-        menuItems.accents < 6 || menuItems.accentChecked !== 1) {
+    // El panel debe listar los 3 del núcleo + las 4 paletas extra, con las
+    // variantes oscuras dentro del grupo Oscuro (no en Claro).
+    const grupo = title => (menuItems.items.find(g => g.title === title) || {}).ids || [];
+    const menuOk = menuItems.themes === 7 && menuItems.groups === 4 &&
+      menuItems.checked === 1 && menuItems.accents >= 6 && menuItems.accentChecked === 1 &&
+      JSON.stringify(grupo('Claro')) === JSON.stringify(['light', 'aurora', 'solar']) &&
+      JSON.stringify(grupo('Oscuro')) === JSON.stringify(['dark', 'aurora-dark', 'solar-dark']) &&
+      JSON.stringify(grupo('Sistema')) === JSON.stringify(['auto']);
+    if (!menuOk) {
       console.log(`selector de tema: FALLO — panel mal construido (${JSON.stringify(menuItems)})`);
-      results.push({ label: `selector-tema-abierto-${theme}`, violations: [], error: 'panel de tema o catálogo de énfasis inválido' });
+      results.push({ label: `selector-tema-abierto-${theme}`, violations: [], error: `panel de tema o catálogo de énfasis inválido: ${JSON.stringify(menuItems.items)}` });
       failures += 1;
     } else {
       await runAxe(page, `selector-tema-abierto (${theme})`);
@@ -281,7 +293,10 @@ try {
     results.push({ label: 'temas-extra', violations: [], error: '/themes sin temas' });
     failures += 1;
   } else {
-    const EXPECTED_BASE = { aurora: '#f6f4fc', solar: '#fdf9f2' };
+    const EXPECTED_BASE = {
+      aurora: '#f6f4fc', solar: '#fdf9f2',
+      'aurora-dark': '#121019', 'solar-dark': '#16130d',
+    };
     for (const t of temas.themes) {
       await page.evaluate(async (id) => {
         themeMode = id;

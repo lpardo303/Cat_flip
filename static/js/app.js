@@ -181,6 +181,15 @@ function extraThemeById(id) {
   return extraThemes.find(t => t.id === id) || null;
 }
 
+// ¿La paleta vigente es oscura? Vale para el núcleo ('dark') y para las
+// variantes oscuras de los temas extra (mode: 'dark' lo manda /themes).
+function isDarkTheme() {
+  const id = document.documentElement.getAttribute('data-theme');
+  if (id === 'dark') return true;
+  const extra = extraThemeById(id);
+  return !!(extra && extra.mode === 'dark');
+}
+
 function themeOrder() {
   return ['light', 'dark', 'auto'].concat(extraThemes.map(t => t.id));
 }
@@ -672,7 +681,7 @@ function drawMathGrid() {
   mathCtx.clearRect(0, 0, mathW, mathH);
 
   const rgb = hexToRgb(activeAccent);
-  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  const isDark = isDarkTheme();
   mathPhase += 0.022;
 
   const originX = mathW * 0.5;
@@ -745,7 +754,7 @@ function drawStaticMathGrid() {
   if (!mathCtx) return;
   mathCtx.clearRect(0, 0, mathW, mathH);
   const rgb = hexToRgb(activeAccent);
-  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  const isDark = isDarkTheme();
   const alpha = isDark ? 0.24 : 0.19;
   const originX = mathW * 0.5;
   const originY = mathH * 0.5;

@@ -11,6 +11,16 @@ siguiente corte.
 
 ### Añadido
 
+- **Variantes oscuras de Aurora y Solar:** el selector de temas suma
+  «Aurora oscuro» (`aurora-dark`) y «Solar oscuro» (`solar-dark`) en el
+  grupo Oscuro, con sus hojas `themes/themes/aurora-dark.css` y
+  `themes/themes/solar-dark.css` (set completo de tokens, `color-scheme:
+  dark`, violeta/ámbar luminosos y orbes oscuros). El CSS y el JS que
+  detectaban solo `data-theme="dark"` (logo, icono sol/luna, botones
+  glass, canvas de la malla) cubren ahora también esas dos variantes. El
+  gate axe recorre las cuatro paletas extra y comprueba su `--base` real y
+  el grupo donde aparece cada una; `tests/test_themes.py` valida tokens y
+  color-scheme de las variantes oscuras.
 - **Servidor MCP local (`mcp_server.py`):** expone Cat_flip por Model
   Context Protocol con transporte **stdio**, sin puerto ni red, usando el
   SDK oficial `mcp` v2 (`MCPServer`). Ocho herramientas: `list_operations`,
