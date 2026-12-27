@@ -30,16 +30,17 @@
   --teal-bg: rgba(190,130,40,0.08);
   --teal-bd: rgba(190,130,40,0.22);
 
-  /* Semánticos (mismos valores AA del core) */
-  --orange:        #a5500a;
+  /* Semánticos (valores AA sobre las superficies Solar, incluido --bg-panel;
+     la prueba tests/test_theme_contrast.py los vigila) */
+  --orange:        #8f4308;
   --orange-bg:     rgba(226,109,13,0.10);
   --orange-bd:     rgba(226,109,13,0.30);
-  --color-mutation:#a5500a;
-  --green:         #21754f;
-  --red:           #af4040;
+  --color-mutation:#8f4308;
+  --green:         #1e6b46;
+  --red:           #9b3636;
   --red-bg:        rgba(175,64,64,0.10);
   --red-bd:        rgba(175,64,64,0.35);
-  --yellow:        #8c6513;
+  --yellow:        #745010;
 
   /* Logo */
   --logo-disc: var(--teal);
