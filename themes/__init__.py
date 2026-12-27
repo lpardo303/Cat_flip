@@ -1,4 +1,4 @@
-"""Temas visuales de Cat_flip: Aurora y Solar, libres para todo el mundo.
+"""Temas visuales de Cat_flip: Aurora/Solar y sus variantes oscuras.
 
 Ya no hay licencia ni gating: `/themes` anuncia el manifiesto y
 `/themes/<id>.css` sirve cada paleta siempre. `theme_css` valida el id
@@ -15,6 +15,8 @@ _DIR = Path(__file__).resolve().parent
 THEMES = [
     {"id": "aurora", "name": "Aurora", "mode": "light", "file": "themes/aurora.css"},
     {"id": "solar", "name": "Solar", "mode": "light", "file": "themes/solar.css"},
+    {"id": "aurora-dark", "name": "Aurora oscuro", "mode": "dark", "file": "themes/aurora-dark.css"},
+    {"id": "solar-dark", "name": "Solar oscuro", "mode": "dark", "file": "themes/solar-dark.css"},
 ]
 
 

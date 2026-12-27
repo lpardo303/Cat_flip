@@ -1,0 +1,95 @@
+/* Cat_flip — tema «Solar oscuro» (paleta ámbar sobre superficies oscuras).
+   Define el set COMPLETO de tokens bajo [data-theme="solar-dark"]: como no
+   casa con [data-theme="dark"] de tokens.css, repite todos los tokens que
+   aquel define para no heredar superficies claras de :root. */
+[data-theme="solar-dark"] {
+  color-scheme: dark; /* widgets nativos → tema oscuro */
+
+  /* Escala ámbar (dataviz, más luminosa para oscuro) */
+  --teal-50:  #1c160e;
+  --teal-100: #2c2214;
+  --teal-200: #f0dcb4;
+  --teal-300: #e5c27f;
+  --teal-400: #dca84c;
+  --teal-500: #e0b25a;   /* texto/dataviz ≥4.6:1 sobre las superficies oscuras */
+  --teal-600: #c99a45;
+
+  /* Superficies y canvas */
+  --bg-main: #16130d;
+  --base:    #16130d;
+  --bg-card: var(--base2);
+  --base2:   #1e1911;
+  --bg-panel: color-mix(in srgb, var(--base2) 95%, #000000);
+  --bg-input: #272117;
+  --surface:          #1e1911;
+  --surface-elevated: #272117;
+  --surface2:         #272117;
+  --surface-glass: rgba(24,20,14,0.88);
+  --glass:         rgba(24,20,14,0.88);
+
+  /* Bordes */
+  --border-color: #3d3424;
+  --border-strong: #554832;
+  --border-subtle: rgba(255,255,255,0.05);
+  --border:  #3d3424;
+  --border2: rgba(255,255,255,0.06);
+  --grid-line: rgba(255,255,255,0.04);
+
+  /* Scrim de overlay */
+  --scrim: color-mix(in srgb, var(--base) 55%, #000000);
+
+  /* Acento (mismo catálogo; --accent-text lo recalcula el JS) */
+  --accent: #ff5414;
+  --accent-hover: #e04407;
+  --accent-contrast: #0c0d10;
+  --accent-text: #ff5414;
+  --accent-subtle: rgba(255,84,20,0.12);
+  --accent-glow: rgba(255,84,20,0.35);
+
+  /* Ámbar como color de datos */
+  --teal:    var(--teal-500);
+  --teal2:   var(--teal-400);
+  --teal-bg: rgba(224,178,90,0.12);
+  --teal-bd: rgba(224,178,90,0.28);
+
+  /* Semánticos (valores AA de oscuro del core) */
+  --orange:        #f08030;
+  --orange-bg:     rgba(240,128,48,0.12);
+  --orange-bd:     rgba(240,128,48,0.32);
+  --color-mutation:#f08030;
+  --green:         #22c55e;
+  --red:           #ff4d4d;
+  --red-bg:        rgba(255,77,77,0.14);
+  --red-bd:        rgba(255,77,77,0.40);
+  --yellow:        #f59e0b;
+
+  /* Logo */
+  --logo-disc: var(--teal);
+  --logo-cat:  #ffffff;
+
+  /* Texto (≥4.6:1 sobre #1e1911) */
+  --text-primary:   #f7efe2;
+  --text-secondary: #cdbfa6;
+  --text-muted:     #bfb096;
+  --text:  var(--text-primary);
+  --text2: var(--text-secondary);
+
+  /* Sombras */
+  --shadow-glass:        0 8px 32px rgba(0,0,0,0.30), 0 2px 8px rgba(0,0,0,0.15);
+  --shadow-glass-sm:     0 4px 16px rgba(0,0,0,0.20);
+  --shadow-glass-hover:  0 12px 32px rgba(0,0,0,0.40);
+  --shadow-glass-active: 0 4px 18px rgba(0,0,0,0.45);
+  --shadow:  var(--shadow-glass);
+  --shadow2: 0 12px 32px rgba(0,0,0,0.45);
+
+  /* Tabla */
+  --row-alt:   rgba(255,255,255,0.03);
+  --row-hover: rgba(255,255,255,0.08);
+}
+
+/* Orbes del body en clave ámbar oscura (más específico que `body` de base.css) */
+[data-theme="solar-dark"] body {
+  background-image:
+    radial-gradient(ellipse 80% 50% at 20% 0%, rgba(224,170,70,0.12) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 40% at 80% 100%, rgba(90,65,25,0.35) 0%, transparent 60%);
+}
