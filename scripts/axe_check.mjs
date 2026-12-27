@@ -1,12 +1,13 @@
 // Gate de accesibilidad (F3.4 + dark mode automático + temas + nuevo
 // front Tech Labs): abre Cat_flip con Playwright y ejecuta axe (WCAG 2.0
-// A/AA) en 24 corridas — la página base en modo Automático con el sistema
+// A/AA) en 26 corridas — la página base en modo Automático con el sistema
 // en oscuro (prefers-color-scheme, perfil sin localStorage); tema claro y
-// oscuro explícitos sobre 9 superficies (página base, modal «Receta desde
+// oscuro explícitos sobre 10 superficies (página base, modal «Receta desde
 // CSV», modal Multi-File Batch Merge, modal de conectores demo, modal de
 // origen real, modal de validación de esquema, modal de biblioteca de
-// recetas, la pestaña Diagnóstico con el heatmap y el panel de selector de
-// tema abierto — con el catálogo de énfasis incluido); y
+// recetas, la pestaña Diagnóstico con el heatmap, el panel de selector de
+// tema abierto — con el catálogo de énfasis incluido — y la pestaña
+// Dashboard con Perspective local y el CSV cargado); y
 // las 4 paletas extra (Aurora, Solar, Aurora oscuro, Solar oscuro), libres
 // para todos, comprobando en cada una su paleta real aplicada.
 // Además verifica que el cambio en vivo del sistema re-aplica el tema
@@ -172,6 +173,10 @@ try {
     // del tema anterior) desincronizados → mediría un estado que la app nunca
     // produce y daría falsos positivos de contraste (toast info, badges).
     await page.evaluate(t => { themeMode = t; applyTheme(); }, theme);
+    // El visor de Perspective resuelve su paleta con `light-dark()` según
+    // `prefers-color-scheme`; se emula el mismo tema para que la corrida
+    // de Dashboard mida la paleta que corresponde a claro/oscuro.
+    await page.emulateMedia({ colorScheme: theme });
     await runAxe(page, `página (${theme})`);
 
     // Modal «Receta desde CSV» abierto (nueva superficie de F3.4)
@@ -263,6 +268,17 @@ try {
     });
     await page.waitForSelector('#corr-grid table');
     await runAxe(page, `diagnóstico-correlaciones (${theme})`);
+    await page.evaluate(() => switchTab('data'));
+
+    // Pestaña Dashboard con el CSV cargado (prototipo Perspective local):
+    // carga perezosa de los assets WASM, espera a que el visor pinte las
+    // filas y mide la superficie real (panel + visor).
+    await page.evaluate(() => switchTab('dashboard'));
+    await page.waitForFunction(
+      () => (document.getElementById('dashboard-status')?.textContent || '').includes('filas ×'),
+      null, { timeout: 45000 },
+    );
+    await runAxe(page, `dashboard (${theme})`);
     await page.evaluate(() => switchTab('data'));
 
     // Selector de tema abierto (6ª superficie): el panel con vista previa,

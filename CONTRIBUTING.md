@@ -40,15 +40,16 @@ python app.py   # http://127.0.0.1:5050
    .venv/bin/python -m pytest tests/ --cov=app --cov=operations --cov=cli \
      --cov-report=term-missing --cov-fail-under=93
 
-   # 2) Sintaxis de los 5 módulos JS del frontend
+   # 2) Sintaxis de los 6 módulos JS del frontend
    node --check static/js/app.js
    node --check static/js/state.js
    node --check static/js/grid.js
    node --check static/js/api.js
    node --check static/js/modals.js
+   node --check static/js/dashboard.js
 
    # 3) Gate de accesibilidad (con la app corriendo en 127.0.0.1:5050)
-   npm run test:axe                 # 15 corridas: 0 violaciones y 0 fallos
+   npm run test:axe                 # 26 corridas: 0 violaciones y 0 fallos
    # (el servidor debe correr en 127.0.0.1:5050; el gate incluye Aurora y
    #  Solar sin licencia ni gating)
    ```
