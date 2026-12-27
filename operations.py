@@ -458,22 +458,35 @@ def op_concatenar_columnas(df, params):
     if new_name in df.columns and new_name not in cols:
         raise ValueError(f"La columna '{new_name}' ya existe. Elige otro nombre.")
 
-    # Orden real: normalizar nulos por columna ANTES de unir (Bug 4); el
-    # generador descarta los NaN de cada fila, así nunca quedan
-    # delimitadores huérfanos. `x == x` es el test de no-NaN (NaN != NaN).
+    # Orden real: normalizar nulos por columna ANTES de unir (Bug 4).
+    # Unión vectorizada por columnas (antes: `agg(lambda..., axis=1)`, un
+    # bucle Python por fila que costaba ~11 s por 100k filas). `str.cat`
+    # propaga NaN si falta alguno y los `where` ponen el valor de la otra
+    # columna; mismo resultado que `delim.join(x for x in fila if x == x)`:
+    # nulos omitidos sin delimitadores huérfanos, fila toda nula → nulo.
+    # Se opera con índice posicional y se restaura el de `df` al final.
     parts = df[cols].astype(str).replace(_CONCAT_NA_REGEX, np.nan, regex=True)
-    joined = parts.agg(lambda r: delim.join(x for x in r if x == x), axis=1)
-    joined = joined.replace(r"^\s*$", np.nan, regex=True)
+    acc = parts.iloc[:, 0].reset_index(drop=True)
+    for i in range(1, len(cols)):
+        nxt = parts.iloc[:, i].reset_index(drop=True)
+        ambos = acc.str.cat(nxt, sep=delim)
+        acc = nxt.where(acc.isna(), acc.where(nxt.isna(), ambos))
+    acc = acc.replace(r"^\s*$", np.nan, regex=True)
+    acc.index = df.index
+    joined = acc
 
     if drop_sources and new_name not in cols:
         df = df.drop(columns=cols)
     df[new_name] = joined
 
+    # `repr()` de los patrones: sin `r` delante, para que el script lleve
+    # el mismo regex que la op (antes salía `r'(?i)^\\s*...'` con el escape
+    # duplicado y no convertía en nulo las celdas vacías/de espacios).
     code = (f"_partes = (df[{cols!r}].astype(str)\n"
-            f"    .replace(r{_CONCAT_NA_REGEX!r}, float('nan'), regex=True))\n"
+            f"    .replace({_CONCAT_NA_REGEX!r}, float('nan'), regex=True))\n"
             f"df[{new_name!r}] = (_partes.agg(\n"
             f"    lambda r: {delim!r}.join(x for x in r if x == x), axis=1\n"
-            f").replace(r'^\\s*$', float('nan'), regex=True))")
+            f").replace({r'^\s*$'!r}, float('nan'), regex=True))")
     if drop_sources and new_name not in cols:
         code += f"\ndf = df.drop(columns={cols!r})"
     return df, code

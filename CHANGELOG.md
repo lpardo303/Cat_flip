@@ -25,6 +25,12 @@ siguiente corte.
 
 ### Solucionado
 
+- **El código generado de `concatenar_columnas` no reproducía los nulos:**
+  su script escribía los patrones con `r` + `repr()` (escape duplicado), así
+  que el script exportado no convertía en nulo las celdas vacías o de solo
+  espacios y dejaba delimitadores huérfanos. Ahora usa `repr()` sin `r`, con
+  el mismo patrón que la operación; un test ejecuta el código generado y lo
+  compara con el resultado de la op.
 - **Arranque del servidor MCP en un host real:** con un intérprete sin
   `mcp` (el `python`/`python3` del sistema, que es lo que suele usar un host
   MCP si no se le da ruta) el proceso moría con `ModuleNotFoundError: No
@@ -39,6 +45,13 @@ siguiente corte.
 
 ### Cambiado
 
+- **Rendimiento de «Concatenar columnas» (`concatenar_columnas`, op #22):**
+  la unión se hace vectorizada por columnas en pandas puro (`str.cat` +
+  `where`), sin `agg(lambda …, axis=1)` fila a fila. Mismos nulos omitidos
+  sin delimitadores huérfanos, fila toda nula → nulo real, mismo dtype y
+  mismo código generado. Medido con 100k filas: 2 columnas **10,6 s →
+  0,30 s** (35,1x) y 3 columnas **11,5 s → 0,49 s** (23,4x); un pipeline de
+  9 pasos con la op pasa de 9,45 s a 0,75 s (12,7x).
 - **Rendimiento (Fase 0 del plan Rust):** tres puntos lentos medidos en la
   Fase 0 se optimizan en Python puro, sin cambiar el comportamiento:
   - **Carga JSON plana:** deja de pasar por `pd.json_normalize` (camino
