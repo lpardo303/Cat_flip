@@ -72,6 +72,20 @@ function setDashboardStatus(text) {
   if (el) el.textContent = text;
 }
 
+// `table.size()` puede devolver 0 justo después de `replace()` mientras
+// Perspective aplica el buffer nuevo (el tamaño real llega unos ms después).
+// Espera a que coincida con el total conocido antes de fijar el estado; si
+// nunca coincide devuelve el último valor leído, sin inventar filas.
+async function waitDashboardSize(table, expected, tries = 40, waitMs = 50) {
+  let rows = null;
+  for (let i = 0; i < tries; i++) {
+    try { rows = await table.size(); } catch (e) { rows = null; }
+    if (expected == null || rows === expected) return rows;
+    if (i < tries - 1) await new Promise(resolve => setTimeout(resolve, waitMs));
+  }
+  return rows;
+}
+
 // El visor de Perspective no da nombre accesible al botón de ajustes de su
 // pestaña y su contador usa un gris con contraste insuficiente (WCAG AA).
 // Se corrige desde fuera del vendor: nombre accesible por atributo y hoja
@@ -181,8 +195,10 @@ async function loadDashboard() {
           if (old) { try { await old.delete(); } catch (_) { /* ya liberada */ } }
         }
       }
-      let rows = 0;
-      try { rows = await dashboardTable.size(); } catch (e) { rows = currentRawData ? currentRawData.total_rows : 0; }
+      const expectedRows = currentRawData && Number.isFinite(currentRawData.total_rows)
+        ? currentRawData.total_rows : null;
+      let rows = await waitDashboardSize(dashboardTable, expectedRows);
+      if (rows == null) rows = expectedRows == null ? 0 : expectedRows;
       setDashboardStatus(
         rows + (rows === 1 ? ' fila' : ' filas') + ' × ' + currentColumns.length +
         ' columnas · Perspective local (WASM) · sin red'
