@@ -31,7 +31,7 @@ output is plain pandas code, so you can take it into a notebook, a script, or
 a pipeline.
 
 It runs on Linux (AppImage and Flatpak) and Windows (portable `.exe`), and
-you can also run it from source with Python. The current release is v1.6.2.
+you can also run it from source with Python. The current release is v1.6.3.
 
 I would love to hear which workflows you would like to see next. Thanks for
 taking a look!
