@@ -32,8 +32,9 @@
   > Windows. It provides a visual interface for cleaning and transforming
   > tabular data and outputs the equivalent pandas code. It supports CSV,
   > Excel, Parquet, and JSON input, and CSV/XLSX/Parquet/JSON/SQL export.
-  > It runs fully locally with no telemetry, and has signed releases with
-  > AppImage, Flatpak, and Windows `.exe` packages.
+  > Data is processed on the user's machine and leaves it only when they
+  > export or send it to a destination they configure. No telemetry. Signed
+  > releases ship AppImage, Flatpak, and Windows `.exe` packages.
 
 ## Lists to check before submitting
 

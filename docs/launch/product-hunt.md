@@ -17,7 +17,8 @@ reuse it on any dataset.
 - Local Dashboard with Perspective charts
 - Export to CSV, XLSX, Parquet, JSON, and SQL
 - Optional PostgreSQL, S3, and BigQuery connectors
-- 100% local: no cloud, no account, no telemetry
+- Data is processed on your machine and leaves only when you export or send it to a destination you configure
+- No account, no telemetry
 - MIT license, free for everyone
 
 **First comment:**

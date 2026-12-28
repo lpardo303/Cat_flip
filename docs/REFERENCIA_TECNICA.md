@@ -53,7 +53,7 @@ Pestaña **Python**: el código pandas que Cat_flip escribe en vivo mientras apl
 * 📊 **Dashboard (prototipo):** pestaña *Dashboard* con [Perspective](https://perspective.dev/) local (WASM vendorizado en `static/vendor`, sin CDN ni red). `GET /dashboard/data` entrega el dataframe vigente en Arrow IPC y `<perspective-viewer>` permite pivotar, filtrar, ordenar y cambiar entre tabla, barras, líneas y más; la vista arranca con barras agrupadas por la primera columna categórica y suma de la primera numérica, se refresca al aplicar operaciones/deshacer/rehacer/recetas sin perder la configuración si el esquema no cambia, e incluye *Restablecer vista* y *Recargar*. Carga perezosa: los assets solo se importan al abrir la pestaña.
 * 🛡️ **Validación de esquema:** Define reglas por columna — **no-nulo**, **único**, **regex** y **rango** (mín/máx inclusivo) — y Cat_flip pinta de rojo las celdas que las incumplen con el motivo en el tooltip, con badge de conteo y resumen por columna. Solo marcan: nunca tocan los datos ni entran en la receta, se revalidan solas tras cada operación/deshacer y se limpian al cargar otro archivo. Además son una **compuerta de calidad**: con violaciones activas, la exportación y el envío a destino se bloquean con un reporte (conteo por columna/regla y muestra de celdas) y opción de continuar bajo aviso.
 * 📊 **Perfilado de Datos:** Diagnóstico estadístico instantáneo de tus columnas (nulos, valores únicos, mínimos, máximos) y **heatmap de correlaciones de Pearson** entre columnas numéricas — teal para positivas, rojo para negativas, celdas sin variación como «—» — con refresco automático tras cada operación.
-* 💻 **100% Local y Privado:** Sin bases de datos ni envíos a la nube; todo el procesamiento ocurre de forma segura en la memoria RAM de tu equipo.
+* 💻 **Privacidad:** los datos se procesan en tu equipo (en memoria RAM) y solo salen si los exportas o los envías a un destino externo que configures. La app no tiene telemetría. Lista completa de conexiones en [Privacidad y conexiones de red](#-privacidad-y-conexiones-de-red).
 
 ## 🚀 Instalación y Uso
 
@@ -163,7 +163,7 @@ packaging/flatpak/build.sh    # dist/flatpak/repo (ostree firmado) + CatFlip-<ve
 
 Ambos formatos envuelven el mismo binario congelado de PyInstaller y, al arrancar, **abren tu navegador por defecto** en `http://127.0.0.1:5050` (con `CATFLIP_NO_BROWSER=1` no lo hacen). Requisitos, verificación de firmas, instalación y las decisiones técnicas (runtime 26.08, SDK a nivel de sistema) están en **[packaging/README.md](../packaging/README.md)**.
 
-**Auto-update:** al arrancar, la app consulta la última release de GitHub y, si hay una versión más nueva, muestra un aviso con **Actualizar** (AppImage y `.exe`) o las instrucciones para hacerlo desde fuera (Flatpak: `flatpak update io.github.lpardo303.CatFlip`). La descarga se verifica con el SHA-256 publicado en la release antes de instalar; en AppImage reemplaza el fichero de forma atómica y en Windows deja un actualizador que espera a que cierres la app, cambia el ejecutable y relanza la nueva versión. El Flatpak nunca se auto-reemplaza desde dentro del sandbox.
+**Auto-update:** unos 2 s después de cargar la página, la app consulta la última release de GitHub (`GET https://api.github.com/repos/lpardo303/Cat_flip/releases/latest`, con `User-Agent: CatFlip/<versión>`, timeout de 4 s y caché de 1 h) y, si hay una versión más nueva, muestra un aviso con **Actualizar** (AppImage y `.exe`) o las instrucciones para hacerlo desde fuera (Flatpak: `flatpak update io.github.lpardo303.CatFlip`). Esa consulta no envía datos del usuario; sin red, falla en silencio. La descarga del paquete sale de `github.com` solo cuando el usuario pulsa **Actualizar**, y se verifica con el SHA-256 publicado en la release antes de instalar; en AppImage reemplaza el fichero de forma atómica y en Windows deja un actualizador que espera a que cierres la app, cambia el ejecutable y relanza la nueva versión. El Flatpak nunca se auto-reemplaza desde dentro del sandbox.
 
 ## 🧪 Tests
 
@@ -193,9 +193,48 @@ Un job (**dashboard-smoke**) levanta la app y corre `scripts/dashboard_smoke.mjs
 * **Backend:** `Flask` expone los endpoints REST. `Pandas` funciona como el motor de cálculo en memoria.
 * **Frontend:** Vanilla JS, HTML5 y CSS3. Cero dependencias pesadas en el cliente. Interfaz reactiva comunicada vía `fetch()`.
 
+## 🔒 Privacidad y conexiones de red
+
+Los datos se procesan en el equipo. No hay cuentas, telemetría ni analítica.
+El servidor de la app escucha solo en `127.0.0.1:5050` y las recetas se guardan
+en un JSON local (`~/.catflip/recipes.json`). Estas son todas las conexiones
+de red, comprobadas en el código:
+
+**Automáticas (sin datos del usuario):**
+
+* **Google Fonts:** `templates/index.html` carga la hoja de estilos de
+  `fonts.googleapis.com` y las fuentes de `fonts.gstatic.com` al abrir la app.
+* **GitHub (aviso de versión):** unos 2 s después de cargar la página,
+  `static/js/app.js` llama a `/version/check`, y `app.py` hace `GET` a
+  `https://api.github.com/repos/lpardo303/Cat_flip/releases/latest` con
+  `User-Agent: CatFlip/<versión>` (timeout 4 s, caché de 1 h). Solo envía esa
+  petición; no manda datos del usuario.
+
+**Solo si el usuario las elige:**
+
+* **Actualizar:** el botón **Actualizar** llama a `/update/install`; `updater.py`
+  descarga el paquete de la release desde `github.com` por HTTPS, verifica el
+  SHA-256 y reemplaza el AppImage o el `.exe` (Flatpak y código fuente solo
+  muestran instrucciones).
+* **Orígenes y destinos reales** (`connectors.py`, drivers opcionales en
+  `requirements-connectors.txt`): leer de PostgreSQL, S3 o BigQuery, y enviar
+  el dataset completo a PostgreSQL, S3 o BigQuery. El endpoint de S3 admite
+  `http://` o `https://` para servicios compatibles (MinIO/R2).
+* **Enlaces externos:** Ko-fi, GitHub Sponsors y la página de la release se
+  abren en el navegador cuando el usuario hace clic.
+
+**Sin red:** los conectores demo (Snowflake, Webhook) son una simulación sin
+peticiones; el Dashboard y sus assets de Perspective son locales (sin CDN);
+el servidor MCP usa stdio (sin puerto ni red); el CLI no abre conexiones.
+
+Desde fuente, `git clone`, `pip install` y `./launch.sh`/`launch.bat` pueden
+usar red para descargar el código o las dependencias.
+
 ## ☕ Apoya el proyecto
 
 Cat_flip es y seguirá siendo **gratuito y de código abierto (MIT)**: nada de esto se traslada a funciones de pago ni telemetría. Si el proyecto te ahorra tiempo, puedes invitarme un café por [**Ko-fi**](https://ko-fi.com/lpardo303) o apoyar su desarrollo con [**GitHub Sponsors**](https://github.com/sponsors/lpardo303) — los mismos enlaces viven en el footer de la app. El apoyo es voluntario y solo sostiene el ritmo de desarrollo del core.
+
+Los **temas Aurora y Solar** (`themes/`, con sus variantes oscuras), los **conectores reales de Postgres, S3 y BigQuery** (`/connectors/{postgres,s3,bigquery}/*`, drivers opcionales en `requirements-connectors.txt`) y el packaging firmado de [`packaging/`](../packaging/README.md) —Linux (Flatpak/AppImage) y Windows (`.exe` onefile), con auto-update para AppImage y `.exe`— están disponibles para todos sin licencia.
 
 ## 🤝 Contribuir
 
@@ -204,12 +243,6 @@ Las contribuciones son bienvenidas. Lee [CONTRIBUTING.md](../CONTRIBUTING.md) pa
 ## 📋 Changelog
 
 Los cambios por versión se documentan en [CHANGELOG.md](../CHANGELOG.md) (formato Keep a Changelog, versionado semántico).
-
-## 💚 Donaciones y licencia
-
-Cat_flip es **MIT** y es libre para todo el mundo: no hay licencia premium ni funciones de pago, sin telemetría. Si te sirve, puedes apoyar el proyecto con una donación por [Ko-fi](https://ko-fi.com/lpardo303) o [GitHub Sponsors](https://github.com/sponsors/lpardo303).
-
-Los **temas Aurora y Solar** (`themes/`, con sus variantes oscuras) y los **conectores reales de Postgres, S3 y BigQuery** (`/connectors/{postgres,s3,bigquery}/*`, drivers opcionales en `requirements-connectors.txt`) están disponibles para todos sin licencia. El packaging firmado vive en [`packaging/`](../packaging/README.md) — Linux (Flatpak/AppImage) y Windows (`.exe` onefile) — con auto-update integrado para AppImage y `.exe`.
 
 ## 📄 Licencia
 
