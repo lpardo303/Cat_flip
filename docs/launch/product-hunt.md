@@ -36,6 +36,22 @@ you can also run it from source with Python. The current release is v1.6.2.
 I would love to hear which workflows you would like to see next. Thanks for
 taking a look!
 
+**Likely questions (short replies):**
+
+- *Is my data sent to a cloud?* No. Data is processed on your machine and only
+  leaves when you export or send it to a destination you configure. There is
+  no account and no telemetry; the only automatic requests are fonts from
+  Google Fonts and a release check on GitHub, which send no user data.
+- *Is it a Power Query add-in?* No. Power Query runs inside Excel and Power BI
+  and writes M. Cat_flip is an independent Linux/Windows app that writes
+  pandas code. It is not affiliated with Microsoft.
+- *Why Cat_flip and not OpenRefine?* OpenRefine is great for facets and
+  reconciliation; Cat_flip's focus is a visual ETL pipeline that ends in a
+  pandas script you can keep and run.
+- *What is the license?* MIT. Free, no paid tier; donations are optional.
+
+More prepared replies: `docs/launch/objections.md`.
+
 **Links:**
 - Website / repo: https://github.com/lpardo303/Cat_flip
 - Download: https://github.com/lpardo303/Cat_flip/releases/latest

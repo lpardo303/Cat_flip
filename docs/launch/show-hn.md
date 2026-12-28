@@ -37,3 +37,20 @@ Download: https://github.com/lpardo303/Cat_flip/releases/latest
 
 I am happy to answer questions about the generated code, the packaging, or
 the browser-based UI. Feedback on what is missing is welcome.
+
+**Likely questions (short replies):**
+
+- *Is it really local?* Data is processed on your machine and stays there
+  unless you export it or send it to a destination you configure. The app
+  loads fonts from Google Fonts and asks the GitHub API for the latest release
+  on start; neither request sends user data. No telemetry, no account.
+- *How is it different from Power Query?* Power Query lives inside Excel and
+  Power BI and writes M; Cat_flip is an independent Linux/Windows app that
+  writes pandas code. Not an Excel add-in and not affiliated with Microsoft.
+- *Why not OpenRefine?* OpenRefine is strong at facets and reconciliation.
+  Cat_flip's goal is a visual pipeline that ends in a pandas script and a
+  `.catrecipe` you can reuse.
+- *Is it free?* MIT license, no paid tier, no account. Donations are optional
+  and unlock nothing.
+
+More prepared replies: `docs/launch/objections.md`.
