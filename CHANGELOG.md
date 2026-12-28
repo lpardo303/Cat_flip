@@ -11,9 +11,19 @@ siguiente corte.
 
 ### Documentación
 
+- **Portada con privacidad precisa y descargas destacadas:** `README.md` y
+  `README.es.md` llevan arriba los botones de Ko-fi/Sponsors y la tabla de
+  descargas de `v1.6.2`; las características bajan a 6 de una línea; la frase
+  «100% local» se sustituye por una descripción exacta (los datos se procesan
+  en el equipo y solo salen al exportar o enviar a un destino externo que se
+  configure) y una sección corta lista las conexiones de red. El detalle se
+  mueve a `docs/REFERENCIA_TECNICA.md`, que añade la sección «Privacidad y
+  conexiones de red» (fuentes de Google, consulta de versión a la API de
+  GitHub, actualización, conectores y demo sin red) y deja una sola sección
+  de apoyo. `docs/launch/` cambia «100% local»/«no cloud» por la misma frase.
 - **Presentación pública en inglés y español:** el `README.md` pasa a inglés
   con la frase principal, GIF de demostración (`docs/img/demo.gif`, 13 s),
-  enlaces de descarga a la release `v1.6.2` (AppImage, Flatpak y `.exe`), 5
+  enlaces de descarga a la release `v1.6.2` (AppImage, Flatpak y `.exe`),
   características comprobadas en el código e instalación rápida. Nuevo
   `README.es.md` con la misma estructura y enlaces cruzados. El detalle
   técnico completo se mueve a `docs/REFERENCIA_TECNICA.md` sin perder

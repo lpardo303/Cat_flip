@@ -9,8 +9,9 @@ gives you the Python code.
 
 Cat_flip is a free, open-source (MIT) desktop app for cleaning and transforming
 tabular data on Linux and Windows. You pick operations in a visual interface
-and Cat_flip writes the pandas code as you go. Everything runs locally on your
-machine, with no account, no cloud, and no telemetry.
+and Cat_flip writes the pandas code as you go. Data is processed on your
+machine and leaves it only when you export or send it to an external
+destination you configure. No account, no telemetry.
 
 Highlights:
 

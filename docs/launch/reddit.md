@@ -32,7 +32,7 @@ Other things in the box:
   data and see it update after each step.
 - Optional real connectors for PostgreSQL, Amazon S3, and Google BigQuery.
 - Optional CLI and local MCP server that use the same engine.
-- Everything runs on your machine. No cloud, no account, no telemetry.
+- Data is processed on your machine. It leaves your computer only when you export or send it to an external destination you configure (PostgreSQL, S3, BigQuery). No account, no telemetry.
 
 Demo GIF:
 https://github.com/lpardo303/Cat_flip/blob/main/docs/img/demo.gif
