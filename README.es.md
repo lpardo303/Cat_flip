@@ -15,13 +15,13 @@ un destino externo que configures.
 
 ## ⬇️ Descarga
 
-Versión actual: **v1.6.2** ([todas las releases](https://github.com/lpardo303/Cat_flip/releases/latest)).
+Versión actual: **v1.6.3** ([todas las releases](https://github.com/lpardo303/Cat_flip/releases/latest)).
 
 | Sistema | Paquete | Archivo |
 | --- | --- | --- |
-| Linux | AppImage | [CatFlip-1.6.2-x86_64.AppImage](https://github.com/lpardo303/Cat_flip/releases/download/v1.6.2/CatFlip-1.6.2-x86_64.AppImage) |
-| Linux | Flatpak bundle | [CatFlip-1.6.2.flatpak](https://github.com/lpardo303/Cat_flip/releases/download/v1.6.2/CatFlip-1.6.2.flatpak) |
-| Windows | `.exe` portable | [CatFlip-1.6.2-x64.exe](https://github.com/lpardo303/Cat_flip/releases/download/v1.6.2/CatFlip-1.6.2-x64.exe) |
+| Linux | AppImage | [CatFlip-1.6.3-x86_64.AppImage](https://github.com/lpardo303/Cat_flip/releases/download/v1.6.3/CatFlip-1.6.3-x86_64.AppImage) |
+| Linux | Flatpak bundle | [CatFlip-1.6.3.flatpak](https://github.com/lpardo303/Cat_flip/releases/download/v1.6.3/CatFlip-1.6.3.flatpak) |
+| Windows | `.exe` portable | [CatFlip-1.6.3-x64.exe](https://github.com/lpardo303/Cat_flip/releases/download/v1.6.3/CatFlip-1.6.3-x64.exe) |
 
 Cada paquete tiene su archivo de firma `.asc` y un `SHA256SUMS` en la misma
 release. También puedes ejecutar Cat_flip desde el código fuente (ver abajo).
@@ -44,18 +44,18 @@ release. También puedes ejecutar Cat_flip desde el código fuente (ver abajo).
 **Linux — AppImage:**
 
 ```bash
-chmod +x CatFlip-1.6.2-x86_64.AppImage
-./CatFlip-1.6.2-x86_64.AppImage
+chmod +x CatFlip-1.6.3-x86_64.AppImage
+./CatFlip-1.6.3-x86_64.AppImage
 ```
 
 **Linux — Flatpak:**
 
 ```bash
-flatpak install --user --bundle CatFlip-1.6.2.flatpak
+flatpak install --user --bundle CatFlip-1.6.3.flatpak
 flatpak run io.github.lpardo303.CatFlip
 ```
 
-**Windows:** doble clic en `CatFlip-1.6.2-x64.exe`.
+**Windows:** doble clic en `CatFlip-1.6.3-x64.exe`.
 
 La aplicación arranca un servidor local y abre `http://127.0.0.1:5050` en tu
 navegador por defecto.
