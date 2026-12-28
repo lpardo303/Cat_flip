@@ -1,0 +1,76 @@
+<!-- Borrador para dev.to (en inglés). -->
+
+**Title:** Turn messy spreadsheets into pandas code with Cat_flip
+
+**Cover image:** `docs/img/social-preview.png` (1280×640)
+
+**Tags:** python, pandas, opensource, data
+
+**Body:**
+
+Most of us have done this: open a CSV full of empty cells, wrong types, and
+duplicates, then write a pandas script to clean it. It works, but it takes a
+while, and the small steps are easy to forget.
+
+[**Cat_flip**](https://github.com/lpardo303/Cat_flip) is a free, open-source
+(MIT) desktop app for Linux and Windows that makes that loop visual and keeps
+the code. This post shows a short cleaning workflow and the pandas code it
+produces.
+
+## The workflow
+
+1. Start Cat_flip and pick a sample dataset (or load your own file).
+2. Apply operations from the left panel.
+3. Open the **Python** tab to see the code for your pipeline.
+
+Let me walk through a small example with the built-in *Empleados* sample:
+some cells are empty and there are spaces around text.
+
+**Step 1 — Trim spaces.** Pick *Trim espacios*, select the columns, and
+apply. The data updates and the Python tab gains a `str.strip()` step for each
+selected column.
+
+**Step 2 — Drop rows with nulls.** Pick *Elim. nulos*, choose the columns,
+and apply. The table shrinks to the complete rows, and the Python tab adds a
+`dropna(...)` step.
+
+**Step 3 — Read the code.** Switch to the **Python** tab. You see a short
+pandas script: read the file, apply the same steps in order, and keep the
+result in a DataFrame. Use the copy button or export it as a `.py` file.
+
+## Why keep the code?
+
+- **You can run it anywhere.** Drop the exported script into a notebook, a
+  cron job, or a CI step.
+- **You can review it.** Every visual step maps to one pandas call.
+- **You can reuse it.** Save the pipeline as a `.catrecipe` file and apply it
+  to the next month's file in one click.
+
+## More in the box
+
+- 25 operations, including pivot/unpivot, merge, regex masking, grouping,
+  outlier detection, and sampling.
+- A local **Dashboard** tab (Perspective) to pivot and chart the current data.
+- Export to CSV, Excel XLSX, Parquet, JSON Records, and a SQL script.
+- Optional PostgreSQL, Amazon S3, and Google BigQuery connectors.
+- A CLI and a local MCP server that use the same engine.
+
+## Try it
+
+Download the latest release (AppImage, Flatpak, or Windows `.exe`) from the
+[releases page](https://github.com/lpardo303/Cat_flip/releases/latest), or run
+it from source:
+
+```bash
+git clone https://github.com/lpardo303/Cat_flip.git
+cd Cat_flip
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python app.py
+```
+
+Then open `http://127.0.0.1:5050`.
+
+The project is MIT-licensed. If you try it, tell me which operations or export
+formats you would add next.

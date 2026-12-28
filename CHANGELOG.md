@@ -9,6 +9,18 @@ siguiente corte.
 
 ## [Sin publicar]
 
+### Documentación
+
+- **Presentación pública en inglés y español:** el `README.md` pasa a inglés
+  con la frase principal, GIF de demostración (`docs/img/demo.gif`, 13 s),
+  enlaces de descarga a la release `v1.6.2` (AppImage, Flatpak y `.exe`), 5
+  características comprobadas en el código e instalación rápida. Nuevo
+  `README.es.md` con la misma estructura y enlaces cruzados. El detalle
+  técnico completo se mueve a `docs/REFERENCIA_TECNICA.md` sin perder
+  información, se añade la imagen social `docs/img/social-preview.png`
+  (1280×640) y borradores de lanzamiento en `docs/launch/` (AlternativeTo,
+  Reddit, Show HN, Product Hunt, dev.to y listas «awesome»).
+
 ### Añadido
 
 - **Prototipo de pestaña Dashboard con Perspective local:** nueva pestaña
