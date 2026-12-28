@@ -11,6 +11,12 @@ siguiente corte.
 
 ### Documentación
 
+- **Material de lanzamiento:** nuevo `docs/launch/checklist.md` con bloqueos
+  conocidos, orden de canales por fases y checklist de publicación, y
+  `docs/launch/objections.md` con respuestas en inglés a objeciones probables
+  (privacidad y conexiones de red, comparación con Power Query y OpenRefine,
+  licencia y confianza en los paquetes). Los borradores de Show HN, Reddit,
+  Product Hunt y dev.to enlazan un resumen de esas respuestas.
 - **Portada con privacidad precisa y descargas destacadas:** `README.md` y
   `README.es.md` llevan arriba los botones de Ko-fi/Sponsors y la tabla de
   descargas de `v1.6.2`; las características bajan a 6 de una línea; la frase

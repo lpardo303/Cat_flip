@@ -74,3 +74,23 @@ Then open `http://127.0.0.1:5050`.
 
 The project is MIT-licensed. If you try it, tell me which operations or export
 formats you would add next.
+
+## FAQ
+
+**Is my data sent anywhere?** No. Data is processed on your machine and only
+leaves when you export it or send it to an external destination you configure.
+The app loads fonts from Google Fonts and asks the GitHub API for the latest
+release on start; neither request sends user data. There is no telemetry and
+no account.
+
+**How is this different from Power Query?** Power Query is Microsoft's engine
+inside Excel and Power BI, and it writes M. Cat_flip is an independent desktop
+app for Linux and Windows that writes Python with pandas. It does not integrate
+with Excel or Power BI.
+
+**How is this different from OpenRefine?** OpenRefine is strong at facets,
+clustering, and reconciliation. Cat_flip focuses on a visual pipeline that
+produces a pandas script and a reusable `.catrecipe`.
+
+**Is it really free?** Yes. MIT license, no paid tier, no account. Donations
+are optional and unlock nothing.

@@ -48,3 +48,20 @@ format matters most to you, and whether the generated pandas code is readable
 enough to keep.
 
 Thanks!
+
+**Answers to likely comments:**
+
+- *«Is it really 100% local?»* The data is processed on your machine and only
+  leaves when you export or send it to a destination you configure. The app
+  loads fonts from Google Fonts and checks GitHub for a new release on start;
+  neither sends user data. No telemetry, no account.
+- *«How does it compare with Power Query?»* Power Query runs inside Excel and
+  Power BI and produces M. Cat_flip is a separate Linux/Windows app that
+  produces pandas code you can run anywhere. It is not an Excel add-in.
+- *«Why not OpenRefine?»* OpenRefine is great for facets and reconciliation.
+  Cat_flip focuses on a step-by-step pipeline that outputs a pandas script and
+  a reusable `.catrecipe`.
+- *«What is the license / catch?»* MIT, no paid tier, no account. Donations
+  are optional and unlock nothing.
+
+More prepared replies: `docs/launch/objections.md`.
