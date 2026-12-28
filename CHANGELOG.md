@@ -166,6 +166,16 @@ siguiente corte.
 
 ### Solucionado
 
+- **Estado del Dashboard en «0 filas» tras una operación (y timeout del
+  smoke):** `perspective.Table.size()` puede devolver 0 justo después de
+  `replace()` mientras el worker de Perspective aplica el buffer nuevo; el
+  estado se fijaba con ese 0 y ya no se actualizaba, así que `dashboard-smoke`
+  esperaba «3 filas» hasta agotar los 30 s y fallaba una de cada ~15
+  ejecuciones. Ahora `waitDashboardSize()` en `static/js/dashboard.js`
+  reintenta hasta que el tamaño coincide con el total conocido (sin inventar
+  filas si nunca coincide). Tests del reintento con el JS real en
+  `tests/test_dashboard_ui.py`; el smoke muestra el estado interno si vuelve a
+  vencer la espera.
 - **Los temas Aurora y Solar no cargaban (se quedaban en claro):** el CSS
   del tema se pide con un `<link rel="stylesheet">`, que no puede enviar la
   cabecera `X-Catflip-Token`; la guardia de sesión respondía 403 y el

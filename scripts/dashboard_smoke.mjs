@@ -140,13 +140,33 @@ try {
     fallo(`el modal de duplicados no marca las 4 columnas (${checks}/${columnas})`);
   }
   await page.locator('#modal-overlay.open .btn-primary', { hasText: 'Aplicar' }).click();
-  await page.waitForFunction(
-    () => /^3 filas × 4 columnas/.test(
-      (document.getElementById('dashboard-status')?.textContent || '').trim(),
-    ),
-    null,
-    { timeout: 30000 },
-  );
+  try {
+    await page.waitForFunction(
+      () => /^3 filas × 4 columnas/.test(
+        (document.getElementById('dashboard-status')?.textContent || '').trim(),
+      ),
+      null,
+      { timeout: 30000 },
+    );
+  } catch (err) {
+    const estado = await page.evaluate(async () => {
+      let flags = {};
+      try { flags = { loading: dashboardLoading, pending: dashboardPending, seq: dashboardTableSeq }; } catch (e) { flags = String(e); }
+      let sizeNow = null, sizeAfter = null;
+      try { sizeNow = await dashboardTable.size(); } catch (e) { sizeNow = String(e); }
+      await new Promise(r => setTimeout(r, 2000));
+      try { sizeAfter = await dashboardTable.size(); } catch (e) { sizeAfter = String(e); }
+      return {
+        status: document.getElementById('dashboard-status')?.textContent,
+        loadingOverlay: document.getElementById('loading')?.className,
+        modal: document.getElementById('modal-overlay')?.className,
+        toasts: [...document.querySelectorAll('#toast-container .toast')].map(t => t.textContent),
+        flags, sizeNow, sizeAfter,
+      };
+    });
+    console.log('DIAGNOSTICO:', JSON.stringify(estado), 'peticionesDashboard=', peticionesDashboard);
+    throw err;
+  }
   await esperarPintado(page);
   const despues = filasDeEstado(await page.textContent('#dashboard-status'));
   const pintadoDespues = await infoPintado(page);
