@@ -82,7 +82,8 @@ async function runAxe(page, label) {
 const browser = await chromium.launch();
 
 try {
-  const page = await browser.newPage();
+  // Fase 1 i18n: los selectores por texto español siguen valiendo con locale es-ES.
+  const page = await browser.newPage({ locale: 'es-ES' });
 
   const dir = mkdtempSync(join(tmpdir(), 'catflip-axe-'));
   const csvPath = join(dir, 'demo.csv');

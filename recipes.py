@@ -21,6 +21,8 @@ import tempfile
 import threading
 from pathlib import Path
 
+import i18n
+
 MAX_RECIPES = 200
 MAX_NAME = 80
 MAX_DESCRIPTION = 300
@@ -245,6 +247,14 @@ def _public(item):
     return out
 
 
+def _public_template(template):
+    """Plantilla integrada con nombre y descripción en el idioma activo."""
+    out = _public({**template, "kind": "template"})
+    out["name"] = i18n.tr(out["name"])
+    out["description"] = i18n.tr(out["description"])
+    return out
+
+
 def library():
     """Devuelve guardadas, recientes (guardadas + plantillas) y plantillas."""
     with _LOCK:
@@ -255,7 +265,7 @@ def library():
         reverse=True,
     )
     saved_by_id = {r["id"]: r for r in saved}
-    templates = [_public({**t, "kind": "template"}) for t in BUILTIN_TEMPLATES]
+    templates = [_public_template(t) for t in BUILTIN_TEMPLATES]
     templates_by_id = {t["id"]: t for t in BUILTIN_TEMPLATES}
 
     recent = []
@@ -263,7 +273,7 @@ def library():
         if entry["kind"] == "saved" and entry["id"] in saved_by_id:
             recent.append(_public({**saved_by_id[entry["id"]], "kind": "saved"}))
         elif entry["kind"] == "template" and entry["id"] in templates_by_id:
-            recent.append(_public({**templates_by_id[entry["id"]], "kind": "template"}))
+            recent.append(_public_template(templates_by_id[entry["id"]]))
 
     return {
         "recipes": [_public({**r, "kind": "saved"}) for r in saved],
@@ -403,8 +413,8 @@ def use_recipe(kind, recipe_id):
             _push_recent(store, "template", recipe_id)
             _write_store(store)
             data = template
-            name = template["name"]
-            description = template["description"]
+            name = i18n.tr(template["name"])
+            description = i18n.tr(template["description"])
 
     steps = json.loads(json.dumps(data["steps"], ensure_ascii=False))
     return {

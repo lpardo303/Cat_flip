@@ -107,8 +107,8 @@ function polishPerspectiveTab(tab) {
   const label = () => {
     sr.querySelectorAll('.psp-tab-settings').forEach(btn => {
       if (!btn.hasAttribute('aria-label')) {
-        btn.setAttribute('aria-label', 'Ajustes de la pestaña');
-        btn.setAttribute('title', 'Ajustes de la pestaña');
+        btn.setAttribute('aria-label', t('Ajustes de la pestaña'));
+        btn.setAttribute('title', t('Ajustes de la pestaña'));
       }
     });
   };
@@ -139,7 +139,7 @@ async function loadDashboard() {
   if (!currentColumns.length) {
     empty.hidden = false;
     wrap.hidden = true;
-    setDashboardStatus('Prototipo local con Perspective (WASM) — sin red');
+    setDashboardStatus(t('Prototipo local con Perspective (WASM) — sin red'));
     return;
   }
   empty.hidden = true;
@@ -150,14 +150,14 @@ async function loadDashboard() {
   try {
     while (dashboardPending) {
       dashboardPending = false;
-      setDashboardStatus('Cargando dataframe en Perspective…');
+      setDashboardStatus(t('Cargando dataframe en Perspective…'));
       const [perspective, res] = await Promise.all([
         ensurePerspective(),
         fetch('/dashboard/data'),
       ]);
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        throw new Error(err.error || 'No se pudo leer el dataframe actual.');
+        throw new Error(err.error || t('No se pudo leer el dataframe actual.'));
       }
       const buffer = await res.arrayBuffer();
       const schemaKey = currentColumns.join('\u0000');
@@ -200,15 +200,15 @@ async function loadDashboard() {
       let rows = await waitDashboardSize(dashboardTable, expectedRows);
       if (rows == null) rows = expectedRows == null ? 0 : expectedRows;
       setDashboardStatus(
-        rows + (rows === 1 ? ' fila' : ' filas') + ' × ' + currentColumns.length +
-        ' columnas · Perspective local (WASM) · sin red'
+        (rows === 1 ? t('{n} fila', { n: rows }) : t('{n} filas', { n: rows })) +
+        t(' × {cols} columnas · Perspective local (WASM) · sin red', { cols: currentColumns.length })
       );
       polishPerspectiveA11y();
     }
   } catch (err) {
     console.error('Dashboard Perspective:', err);
-    setDashboardStatus('No se pudo cargar el dashboard: ' + (err && err.message ? err.message : String(err)));
-    toast('No se pudo cargar el dashboard', 'error');
+    setDashboardStatus(t('No se pudo cargar el dashboard: {msg}', { msg: err && err.message ? err.message : String(err) }));
+    toast(t('No se pudo cargar el dashboard'), 'error');
   } finally {
     dashboardLoading = false;
     if (dashboardPending) loadDashboard();
@@ -222,7 +222,7 @@ function refreshDashboardIfActive() {
 }
 
 async function resetDashboardView() {
-  if (!dashboardLoaded || !dashboardTable) { toast('Carga datos y abre el dashboard primero', 'info'); return; }
+  if (!dashboardLoaded || !dashboardTable) { toast(t('Carga datos y abre el dashboard primero'), 'info'); return; }
   const viewer = document.getElementById('dashboard-viewer');
   const cfg = defaultDashboardConfig();
   if (!viewer || !cfg) return;
@@ -230,8 +230,8 @@ async function resetDashboardView() {
     const tableName = await dashboardTable.get_name();
     await viewer.restore({ table: tableName, ...cfg });
     polishPerspectiveA11y();
-    toast('Vista del dashboard restablecida', 'info');
+    toast(t('Vista del dashboard restablecida'), 'info');
   } catch (e) {
-    toast('No se pudo restablecer la vista del dashboard', 'error');
+    toast(t('No se pudo restablecer la vista del dashboard'), 'error');
   }
 }
