@@ -7,7 +7,7 @@ versionado semántico ([SemVer](https://semver.org/lang/es/)): la versión vive
 en `package.json` y las funciones nuevas van a **Sin publicar** hasta el
 siguiente corte.
 
-## [1.6.3] — 2026-12-28
+## [1.6.3] — 2026-12-29
 
 ### Documentación
 
@@ -19,7 +19,7 @@ siguiente corte.
   Product Hunt y dev.to enlazan un resumen de esas respuestas.
 - **Portada con privacidad precisa y descargas destacadas:** `README.md` y
   `README.es.md` llevan arriba los botones de Ko-fi/Sponsors y la tabla de
-  descargas de `v1.6.2`; las características bajan a 6 de una línea; la frase
+  descargas de `v1.6.3`; las características bajan a 6 de una línea; la frase
   «100% local» se sustituye por una descripción exacta (los datos se procesan
   en el equipo y solo salen al exportar o enviar a un destino externo que se
   configure) y una sección corta lista las conexiones de red. El detalle se
@@ -29,16 +29,30 @@ siguiente corte.
   de apoyo. `docs/launch/` cambia «100% local»/«no cloud» por la misma frase.
 - **Presentación pública en inglés y español:** el `README.md` pasa a inglés
   con la frase principal, GIF de demostración (`docs/img/demo.gif`, 13 s),
-  enlaces de descarga a la release `v1.6.2` (AppImage, Flatpak y `.exe`),
+  enlaces de descarga a la release `v1.6.3` (AppImage, Flatpak y `.exe`),
   características comprobadas en el código e instalación rápida. Nuevo
   `README.es.md` con la misma estructura y enlaces cruzados. El detalle
   técnico completo se mueve a `docs/REFERENCIA_TECNICA.md` sin perder
   información, se añade la imagen social `docs/img/social-preview.png`
   (1280×640) y borradores de lanzamiento en `docs/launch/` (AlternativeTo,
   Reddit, Show HN, Product Hunt, dev.to y listas «awesome»).
+- **Ficha de AlternativeTo en inglés:** `docs/launch/alternativeto.md` con
+  textos finales (sin enlaces ni correos en la descripción), categorías,
+  etiquetas y avisos previos al envío, más el icono 512×512 transparente y
+  6 capturas 1440×900 en inglés con datos ficticios en
+  `docs/launch/alternativeto-media/` (medios locales, no versionados).
 
 ### Añadido
 
+- **Interfaz y mensajes en inglés y español:** capa i18n sin dependencias
+  (`i18n.py`, `static/js/i18n.js` y catálogo `static/i18n/en.json` con 1077
+  claves). El idioma se resuelve por petición (`?lang=`, cookie
+  `catflip_lang`, `Accept-Language`; defecto español), la plantilla y el JS
+  se traducen al vuelo, y un `after_request` traduce `error`, `message` y
+  `update_hint` de las respuestas JSON (coincidencia exacta y plantillas).
+  Selector de idioma en la cabecera; `tests/test_i18n.py` con 43 pruebas,
+  incluida la cobertura AST de los mensajes estáticos del backend. Los
+  nombres internos de plantillas y el código generado no se traducen.
 - **Prototipo de pestaña Dashboard con Perspective local:** nueva pestaña
   *Dashboard* que carga `<perspective-viewer>` de forma perezosa desde
   assets vendorizados en `static/vendor/@perspective-dev/` (cliente WASM,

@@ -74,7 +74,7 @@ const dir = mkdtempSync(join(tmpdir(), 'catflip-dashboard-'));
 let page;
 
 try {
-  page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  page = await browser.newPage({ viewport: { width: 1440, height: 900 }, locale: 'es-ES' });
   const csvPath = join(dir, 'ventas.csv');
   writeFileSync(csvPath, CSV);
 

@@ -104,12 +104,12 @@ async function uploadFile(file, sheet) {
     hideLoading();
     if (data.error) { toast(data.error, 'error'); return; }
     handleUploadSuccess(data, file.name);
-    toast('Archivo cargado: ' + data.data.shape[0] + ' filas × ' + data.data.shape[1] + ' columnas');
+    toast(t('Archivo cargado: {rows} filas × {cols} columnas', { rows: data.data.shape[0], cols: data.data.shape[1] }));
     // Codificación no-utf8 detectada (latin-1/cp1252): solo entonces hay campo
     if (data.detected_encoding) {
-      toast('Codificación detectada: ' + data.detected_encoding, 'info');
+      toast(t('Codificación detectada: {encoding}', { encoding: data.detected_encoding }), 'info');
     }
-  } catch(e) { hideLoading(); toast('Error al cargar el archivo', 'error'); }
+  } catch(e) { hideLoading(); toast(t('Error al cargar el archivo'), 'error'); }
 }
 
 // ── MULTI-FILE BATCH MERGE — consolidación de N archivos ────────────────
@@ -126,19 +126,20 @@ async function uploadBatchMerge(fd, displayName) {
     handleUploadSuccess(data, displayName);
     if (data.merged) {
       const origen = data.merged.source_column
-        ? ' · columna «' + data.merged.source_column + '»'
+        ? t(' · columna «{col}»', { col: data.merged.source_column })
         : '';
-      toast('Consolidados ' + data.merged.files.length + ' archivos → '
-        + data.merged.rows + ' filas × ' + data.merged.columns + ' columnas' + origen);
+      toast(t('Consolidados {files} archivos → {rows} filas × {cols} columnas{origen}', {
+        files: data.merged.files.length, rows: data.merged.rows, cols: data.merged.columns, origen,
+      }));
       if (data.merged.dropped && data.merged.dropped.length) {
-        toast('Columnas fuera de la plantilla descartadas: ' + data.merged.dropped.join(', '), 'info');
+        toast(t('Columnas fuera de la plantilla descartadas: {cols}', { cols: data.merged.dropped.join(', ') }), 'info');
       }
     }
     if (data.encodings && data.encodings.length) {
-      toast('Codificación detectada: ' + data.encodings.join(', '), 'info');
+      toast(t('Codificación detectada: {encoding}', { encoding: data.encodings.join(', ') }), 'info');
     }
     return true;
-  } catch(e) { hideLoading(); toast('Error al consolidar los archivos', 'error'); return false; }
+  } catch(e) { hideLoading(); toast(t('Error al consolidar los archivos'), 'error'); return false; }
 }
 
 // ── AUTO-MAPEO DE TIPOS AL CARGAR (heurística de esquema completo) ─────
@@ -158,13 +159,13 @@ function showTypeSuggestions(list) {
   const chips = document.getElementById('type-suggest-chips');
   chips.innerHTML = pendingTypeSuggestions.map(s => {
     const target = TYPE_LABELS[s.suggested_dtype] || escapeHtml(s.suggested_dtype);
-    return `<span class="type-chip" title="Ej.: ${escapeHtml(s.sample)} — ${s.pct}% de los valores se convierten a ${target}">` +
+    return `<span class="type-chip" title="${escapeHtml(t('Ej.: {sample} — {pct}% de los valores se convierten a {target}', { sample: s.sample, pct: s.pct, target }))}">` +
       `${escapeHtml(s.column)} → ${target} <span class="type-chip-pct">${s.pct}%</span></span>`;
   }).join('');
   const applyBtn = document.getElementById('type-suggest-apply');
   if (applyBtn) {
     const n = pendingTypeSuggestions.length;
-    applyBtn.textContent = n === 1 ? 'Aplicar' : `Aplicar (${n})`;
+    applyBtn.textContent = n === 1 ? t('Aplicar') : t('Aplicar ({n})', { n });
   }
   bar.hidden = false;
 }
@@ -187,14 +188,14 @@ async function applyTypeSuggestions() {
       handleOpResponse('change_type', params, data, false);
       applied++;
     } catch(e) {
-      toast('Error al aplicar el tipado sugerido', 'error');
+      toast(t('Error al aplicar el tipado sugerido'), 'error');
       break;
     }
   }
   hideLoading();
   if (applied > 0 && applied === suggs.length) {
     dismissTypeSuggestions();
-    toast(applied === 1 ? '1 columna ajustada a su tipo sugerido' : applied + ' columnas ajustadas a su tipo sugerido');
+    toast(applied === 1 ? t('1 columna ajustada a su tipo sugerido') : t('{n} columnas ajustadas a su tipo sugerido', { n: applied }));
   }
 }
 
@@ -211,7 +212,7 @@ function dismissTypeSuggestions() {
 let pendingPiiSuggestions = [];
 
 // Mismos `kind` que las claves de _MASK_PATTERNS del backend
-const PII_LABELS = { email: 'EMAIL', phone: 'TELÉFONO', id: 'ID/TARJETA' };
+const PII_LABELS = { email: 'EMAIL', phone: t('TELÉFONO'), id: t('ID/TARJETA') };
 
 function showPiiSuggestions(list) {
   pendingPiiSuggestions = Array.isArray(list) ? list : [];
@@ -220,13 +221,13 @@ function showPiiSuggestions(list) {
   if (pendingPiiSuggestions.length === 0) { bar.hidden = true; return; }
   document.getElementById('pii-suggest-chips').innerHTML = pendingPiiSuggestions.map(s => {
     const kind = PII_LABELS[s.kind] || escapeHtml(s.kind);
-    return `<span class="type-chip" title="Ej.: ${escapeHtml(s.sample)} — ${s.pct}% de los valores casan el patrón de ${kind}">` +
+    return `<span class="type-chip" title="${escapeHtml(t('Ej.: {sample} — {pct}% de los valores casan el patrón de {kind}', { sample: s.sample, pct: s.pct, kind }))}">` +
       `${escapeHtml(s.column)} → ${kind} <span class="type-chip-pct">${s.pct}%</span></span>`;
   }).join('');
   const applyBtn = document.getElementById('pii-suggest-apply');
   if (applyBtn) {
     const n = pendingPiiSuggestions.length;
-    applyBtn.textContent = n === 1 ? 'Enmascarar' : `Enmascarar (${n})`;
+    applyBtn.textContent = n === 1 ? t('Enmascarar') : t('Enmascarar ({n})', { n });
   }
   bar.hidden = false;
 }
@@ -255,16 +256,17 @@ async function applyPiiSuggestions() {
       handleOpResponse('regex_mask', params, data, false);
       applied++;
     } catch(e) {
-      toast('Error al enmascarar el PII detectado', 'error');
+      toast(t('Error al enmascarar el PII detectado'), 'error');
       break;
     }
   }
   hideLoading();
   if (applied > 0 && applied === suggs.length) {
     dismissPiiSuggestions();
-    toast(applied === 1 ? '1 columna enmascarada (deshazible con Deshacer)' : applied + ' columnas enmascaradas (deshacibles con Deshacer)');
+    toast(applied === 1 ? t('1 columna enmascarada (deshazible con Deshacer)')
+      : t('{n} columnas enmascaradas (deshacibles con Deshacer)', { n: applied }));
   } else if (applied > 0) {
-    toast(`Se enmascararon ${applied} de ${suggs.length} columnas`, 'info');
+    toast(t('Se enmascararon {applied} de {total} columnas', { applied, total: suggs.length }), 'info');
   }
 }
 
@@ -280,7 +282,7 @@ async function downloadRecipe() {
       body: JSON.stringify({})
     });
     if (!res.ok) {
-      let msg = 'Error al exportar la receta';
+      let msg = t('Error al exportar la receta');
       try { msg = (await res.json()).error || msg; } catch (e) { /* body no-JSON */ }
       hideLoading();
       toast(msg, 'error');
@@ -297,9 +299,9 @@ async function downloadRecipe() {
     const a = document.createElement('a');
     a.href = url; a.download = name; a.click();
     URL.revokeObjectURL(url);
-    toast('Receta exportada: ' + name);
+    toast(t('Receta exportada: {name}', { name }));
   } catch (e) {
     hideLoading();
-    toast('Error al exportar la receta', 'error');
+    toast(t('Error al exportar la receta'), 'error');
   }
 }

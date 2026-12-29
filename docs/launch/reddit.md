@@ -37,7 +37,7 @@ Other things in the box:
 Demo GIF:
 https://github.com/lpardo303/Cat_flip/blob/main/docs/img/demo.gif
 
-Download (v1.6.2, AppImage / Flatpak / Windows .exe):
+Download (v1.6.3, AppImage / Flatpak / Windows .exe):
 https://github.com/lpardo303/Cat_flip/releases/latest
 
 Source and docs:

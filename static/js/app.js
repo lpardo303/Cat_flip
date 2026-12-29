@@ -13,11 +13,11 @@
 // cambiar de paleta (la ortogonalidad con Aurora/Solar es este cálculo).
 // Persistencia: localStorage['catflip-accent'].
 const ACCENTS = [
-  { hex: '#FF5414', name: 'Naranja Eléctrico' },
+  { hex: '#FF5414', name: t('Naranja Eléctrico') },
   { hex: '#00F0FF', name: 'Cyan Quantum' },
-  { hex: '#10B981', name: 'Lima Cyber' },
-  { hex: '#8B5CF6', name: 'Violeta Tensor' },
-  { hex: '#F59E0B', name: 'Ámbar Neón' },
+  { hex: '#10B981', name: t('Lima Cyber') },
+  { hex: '#8B5CF6', name: t('Violeta Tensor') },
+  { hex: '#F59E0B', name: t('Ámbar Neón') },
   { hex: '#237373', name: 'Teal Cat_flip' },
 ];
 let activeAccent = '#FF5414';
@@ -165,12 +165,12 @@ function syncAccentMenu() {
 // vista previa real del tema (swatch con los tokens de esa paleta) y se
 // agrupa en Claro / Oscuro / Sistema. La familia de cada tema extra
 // (campo `mode`) la manda el servidor en /themes, nunca la adivina el front.
-const THEME_SHORT = { light: 'Claro', dark: 'Oscuro', auto: 'Auto' };
-const THEME_NAME  = { light: 'Claro', dark: 'Oscuro', auto: 'Automático' };
+const THEME_SHORT = { light: t('Claro'), dark: t('Oscuro'), auto: 'Auto' };
+const THEME_NAME  = { light: t('Claro'), dark: t('Oscuro'), auto: t('Automático') };
 const THEME_GROUPS = [
-  { key: 'light', title: 'Claro' },
-  { key: 'dark',  title: 'Oscuro' },
-  { key: 'auto',  title: 'Sistema' },
+  { key: 'light', title: t('Claro') },
+  { key: 'dark',  title: t('Oscuro') },
+  { key: 'auto',  title: t('Sistema') },
 ];
 let themeMode = 'auto';
 let themeMenuOpen = false;
@@ -257,8 +257,8 @@ function applyTheme() {
   if (label) label.textContent = THEME_SHORT[themeMode] || name;
   const btn = document.getElementById('theme-toggle');
   if (btn) {
-    btn.title = 'Elegir tema (actual: ' + name + ')';
-    btn.setAttribute('aria-label', 'Elegir tema — actual: ' + name);
+    btn.title = t('Elegir tema (actual: {name})', { name });
+    btn.setAttribute('aria-label', t('Elegir tema — actual: {name}', { name }));
   }
   syncThemeMenu();
   applyAccent();   // los derivados del acento se recalculan contra la nueva paleta
@@ -339,18 +339,18 @@ setTimeout(checkNewVersion, 2000);
 // mostrarlo.
 function showVersionToast(latest, url, data) {
   const info = data || {};
-  const t = document.createElement('div');
-  t.className = 'toast info';
+  const toastEl = document.createElement('div');
+  toastEl.className = 'toast info';
   const ico = document.createElement('span');
   ico.innerHTML = icon('info');
   const body = document.createElement('span');
   const line = document.createElement('span');
-  line.appendChild(document.createTextNode('Nueva versión ' + latest + ' disponible — '));
+  line.appendChild(document.createTextNode(t('Nueva versión {version} disponible — ', { version: latest })));
   const link = document.createElement('a');
   link.href = url;
   link.target = '_blank';
   link.rel = 'noopener noreferrer';
-  link.textContent = 'ver release';
+  link.textContent = t('ver release');
   line.appendChild(link);
   body.appendChild(line);
   if (!info.can_self_update && info.update_hint) {
@@ -359,54 +359,54 @@ function showVersionToast(latest, url, data) {
     hint.textContent = String(info.update_hint);
     body.appendChild(hint);
   }
-  t.appendChild(ico);
-  t.appendChild(body);
+  toastEl.appendChild(ico);
+  toastEl.appendChild(body);
   let hideTimer = null;
   if (info.can_self_update) {
     // AppImage / .exe: el servidor descarga, verifica el SHA-256 e instala.
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'toast-action';
-    btn.textContent = 'Actualizar';
-    btn.title = 'Descargar, verificar e instalar la nueva versión';
+    btn.textContent = t('Actualizar');
+    btn.title = t('Descargar, verificar e instalar la nueva versión');
     btn.addEventListener('click', async () => {
       clearTimeout(hideTimer);
       btn.disabled = true;
-      btn.textContent = 'Descargando…';
+      btn.textContent = t('Descargando…');
       let error = null;
       try {
         const res = await fetch('/update/install', { method: 'POST' });
         const out = await res.json().catch(() => ({}));
         if (!res.ok || !out.ok) {
-          error = out.error || 'No se pudo actualizar.';
+          error = out.error || t('No se pudo actualizar.');
         } else {
-          t.remove();
-          toast(escapeHtml(out.message || 'Actualización instalada.'), 'success', 12000);
+          toastEl.remove();
+          toast(escapeHtml(out.message || t('Actualización instalada.')), 'success', 12000);
           return;
         }
       } catch (e) {
-        error = 'No se pudo actualizar: sin conexión con el servidor local.';
+        error = t('No se pudo actualizar: sin conexión con el servidor local.');
       }
       btn.disabled = false;
-      btn.textContent = 'Actualizar';
+      btn.textContent = t('Actualizar');
       toast(escapeHtml(error), 'error', 9000);
-      hideTimer = setTimeout(() => t.remove(), 15000);
+      hideTimer = setTimeout(() => toastEl.remove(), 15000);
     });
-    t.appendChild(btn);
+    toastEl.appendChild(btn);
   }
   const close = document.createElement('button');
   close.type = 'button';
   close.className = 'toast-close';
-  close.setAttribute('aria-label', 'Descartar este aviso de versión nueva');
-  close.title = 'No volver a avisar con esta versión';
+  close.setAttribute('aria-label', t('Descartar este aviso de versión nueva'));
+  close.title = t('No volver a avisar con esta versión');
   close.innerHTML = icon('x');
   close.addEventListener('click', () => {
     try { localStorage.setItem(VERSION_DISMISS_KEY, latest); } catch (e) {}
-    t.remove();
+    toastEl.remove();
   });
-  t.appendChild(close);
-  document.getElementById('toast-container').appendChild(t);
-  hideTimer = setTimeout(() => t.remove(), 15000);
+  toastEl.appendChild(close);
+  document.getElementById('toast-container').appendChild(toastEl);
+  hideTimer = setTimeout(() => toastEl.remove(), 15000);
 }
 
 // Cambios del sistema: solo re-aplican si el usuario no forzó claro/oscuro
@@ -499,7 +499,7 @@ function buildThemeMenu() {
   const accTitle = document.createElement('span');
   accTitle.className = 'theme-menu-title';
   accTitle.id = 'accent-group-title';
-  accTitle.textContent = 'Color de énfasis';
+  accTitle.textContent = t('Color de énfasis');
   accWrap.setAttribute('aria-labelledby', accTitle.id);
   accWrap.appendChild(accTitle);
 
@@ -530,7 +530,7 @@ function buildThemeMenu() {
   const customLabel = document.createElement('label');
   customLabel.className = 'accent-custom-label';
   customLabel.htmlFor = 'accent-custom';
-  customLabel.textContent = 'Personalizado';
+  customLabel.textContent = t('Personalizado');
 
   // El <input type="color"> nativo no puede vivir dentro de role="menu"
   // (solo admite menuitem*): vive FUERA del panel — en <body>, invisible
@@ -542,7 +542,7 @@ function buildThemeMenu() {
     custom.type = 'color';
     custom.id = 'accent-custom';
     custom.className = 'accent-native-picker';
-    custom.title = 'Elegir un color de énfasis personalizado';
+    custom.title = t('Elegir un color de énfasis personalizado');
     custom.setAttribute('aria-hidden', 'true');
     custom.tabIndex = -1;
     custom.addEventListener('input', () => setAccent(custom.value));
@@ -555,8 +555,8 @@ function buildThemeMenu() {
   customBtn.className = 'accent-custom';
   customBtn.setAttribute('role', 'menuitemradio');
   customBtn.setAttribute('aria-checked', 'false');
-  customBtn.setAttribute('aria-label', 'Color de énfasis personalizado');
-  customBtn.title = 'Elegir un color de énfasis personalizado';
+  customBtn.setAttribute('aria-label', t('Color de énfasis personalizado'));
+  customBtn.title = t('Elegir un color de énfasis personalizado');
   customBtn.tabIndex = -1;
   const customDot = document.createElement('span');
   customDot.className = 'accent-swatch-dot accent-custom-dot';

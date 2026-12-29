@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="{{ lang }}">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -51,44 +51,53 @@
     <!-- Badge Active Buffer -->
     <div class="badge-active" id="badge-active">
       <span class="badge-active-dot"></span>
-      Active Buffer
+      {{ t('Active Buffer') }}
     </div>
 
     <!-- Badge Canvas Expandido -->
     <div class="badge-expanded" id="badge-expanded">
       <svg viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>
-      Canvas Expandido
+      {{ t('Canvas Expandido') }}
     </div>
 
     <div class="ribbon-spacer"></div>
 
     <!-- Botón colapsar panel izquierdo -->
-    <button class="panel-toggle-btn" id="toggle-left" onclick="togglePanel('left')" title="Colapsar/expandir panel izquierdo">
+    <button class="panel-toggle-btn" id="toggle-left" onclick="togglePanel('left')" title="{{ t('Colapsar/expandir panel izquierdo') }}">
       <svg viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg>
     </button>
 
     <!-- Botón colapsar panel derecho -->
-    <button class="panel-toggle-btn" id="toggle-right" onclick="togglePanel('right')" title="Colapsar/expandir panel derecho">
+    <button class="panel-toggle-btn" id="toggle-right" onclick="togglePanel('right')" title="{{ t('Colapsar/expandir panel derecho') }}">
       <svg viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/></svg>
     </button>
 
     <!-- Métricas de dataset -->
     <div class="header-metrics" id="header-metrics" style="display:none">
-      <div class="metric-pill">Filas: <strong id="info-rows">–</strong></div>
-      <div class="metric-pill">Cols: <strong id="info-cols">–</strong></div>
-      <div class="metric-quality" id="metric-quality" title="% Calidad global del dataset"></div>
+      <div class="metric-pill">{{ t('Filas:') }} <strong id="info-rows">–</strong></div>
+      <div class="metric-pill">{{ t('Cols:') }} <strong id="info-cols">–</strong></div>
+      <div class="metric-quality" id="metric-quality" title="{{ t('% Calidad global del dataset') }}"></div>
     </div>
 
     <!-- Selector de tema: botón que abre el panel con una opción por tema
          (vista previa real + grupos Claro/Oscuro/Sistema). El panel vive en
          el final del body y se posiciona junto al botón. -->
-    <button class="theme-toggle" id="theme-toggle" type="button" onclick="toggleThemeMenu()" aria-haspopup="menu" aria-expanded="false" aria-controls="theme-menu" title="Elegir tema (actual: Automático)" aria-label="Elegir tema — actual: Automático">
+    <button class="theme-toggle" id="theme-toggle" type="button" onclick="toggleThemeMenu()" aria-haspopup="menu" aria-expanded="false" aria-controls="theme-menu" title="{{ t('Elegir tema (actual: Automático)') }}" aria-label="{{ t('Elegir tema — actual: Automático') }}">
       <span class="accent-dot" id="accent-dot" aria-hidden="true"></span>
       <span id="theme-icon">
         <svg class="icon-svg icon-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
         <svg class="icon-svg icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
       </span>
-      <span class="toggle-label" id="theme-label">Claro</span>
+      <span class="toggle-label" id="theme-label">{{ t('Claro') }}</span>
+    </button>
+
+    <!-- Selector de idioma: fija la cookie y recarga; el servidor renderiza
+         la plantilla en el idioma elegido. El texto muestra el idioma al que
+         se cambia (EN si estás en español, ES si estás en inglés). -->
+    <button class="theme-toggle" id="lang-toggle" type="button" onclick="toggleLanguage()"
+            title="{{ t('Cambiar a español') if lang == 'en' else t('Cambiar a inglés') }}"
+            aria-label="{{ t('Cambiar a español') if lang == 'en' else t('Cambiar a inglés') }}">
+      <span class="toggle-label" id="lang-label">{{ 'ES' if lang == 'en' else 'EN' }}</span>
     </button>
   </div>
 
@@ -96,9 +105,9 @@
   <div class="ribbon-row2">
     <div class="ribbon-tabs">
       <div class="tab active" onclick="switchTab('data')"><svg viewBox="0 0 24 24"><path d="M12 3v18"/><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/></svg><span>Data Grid</span></div>
-      <div class="tab" onclick="switchTab('stats')"><svg viewBox="0 0 24 24"><line x1="18" x2="18" y1="20" y2="10"/><line x1="12" x2="12" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="14"/></svg><span>Diagnóstico</span></div>
+      <div class="tab" onclick="switchTab('stats')"><svg viewBox="0 0 24 24"><line x1="18" x2="18" y1="20" y2="10"/><line x1="12" x2="12" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="14"/></svg><span>{{ t('Diagnóstico') }}</span></div>
       <div class="tab" onclick="switchTab('schema')"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg><span>Schema</span></div>
-      <div class="tab" onclick="switchTab('lineage')"><svg viewBox="0 0 24 24"><line x1="6" x2="6" y1="3" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg><span>Linaje</span></div>
+      <div class="tab" onclick="switchTab('lineage')"><svg viewBox="0 0 24 24"><line x1="6" x2="6" y1="3" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg><span>{{ t('Linaje') }}</span></div>
       <div class="tab" onclick="switchTab('code')"><svg viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg><span>Python</span></div>
       <div class="tab" onclick="switchTab('dashboard')"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg><span>Dashboard</span></div>
     </div>
@@ -107,16 +116,16 @@
 
     <!-- Buscador reactivo (solo Data Grid) -->
     <div class="ribbon-search-wrap">
-      <input class="ribbon-search" id="ribbon-search" type="text" placeholder="Buscar en tabla..." oninput="onSearchInput(this.value)" autocomplete="off">
-      <button class="search-clear" id="search-clear" onclick="clearSearch()" title="Limpiar búsqueda">
+      <input class="ribbon-search" id="ribbon-search" type="text" placeholder="{{ t('Buscar en tabla...') }}" oninput="onSearchInput(this.value)" autocomplete="off">
+      <button class="search-clear" id="search-clear" onclick="clearSearch()" title="{{ t('Limpiar búsqueda') }}">
         <svg viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
       </button>
     </div>
 
     <!-- Botón visibilidad de columnas -->
-    <button class="btn-col-vis" id="btn-col-vis" onclick="openColVisModal()" title="Mostrar/ocultar columnas">
-      <svg viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
-      Columnas
+    <button class="btn-col-vis" id="btn-col-vis" onclick="openColVisModal()" title="{{ t('Mostrar/ocultar columnas') }}">
+      <svg viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>      </svg>
+      {{ t('Columnas') }}
       <span class="col-vis-badge" id="col-vis-badge"></span>
     </button>
   </div>
@@ -126,11 +135,11 @@
 <div class="layout" id="layout">
 
   <!-- ─ LEFT PANEL: Caja de Transformaciones ─────────────────────────────── -->
-  <aside class="panel panel-left" id="panel-left" aria-label="Panel de transformaciones">
+  <aside class="panel panel-left" id="panel-left" aria-label="{{ t('Panel de transformaciones') }}">
     <!-- Rail colapsado -->
-    <div class="rail-label" onclick="togglePanel('left')" title="Expandir panel de transformaciones">
+    <div class="rail-label" onclick="togglePanel('left')" title="{{ t('Expandir panel de transformaciones') }}">
       <svg viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
-      <span>Transformaciones</span>
+      <span>{{ t('Transformaciones') }}</span>
     </div>
     <!-- Contenido del panel -->
     <div class="panel-inner">
@@ -138,20 +147,20 @@
       <div class="panel-section">
         <div class="section-title">
           <svg class="icon-svg" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
-          <span>Fuente de datos</span>
+          <span>{{ t('Fuente de datos') }}</span>
         </div>
         <div class="upload-area" id="upload-area" onclick="openDatasetPicker()">
           <div class="upload-icon">
             <svg viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M12 12v6"/><path d="m15 15-3-3-3 3"/></svg>
           </div>
-          <p><strong>Clic</strong> o arrastra un archivo</p>
+          <p>{{ t('<strong>Clic</strong> o arrastra un archivo')|safe }}</p>
           <p style="margin-top:0.2rem;font-size:0.68rem">{{ fmt.read_dots() }}</p>
         </div>
         <input type="file" id="file-input" accept="{{ fmt.read_accept() }}">
         <div id="sheet-selector">
-          <label style="font-size:0.73rem;color:var(--text2);display:block;margin-top:0.5rem;margin-bottom:0.25rem">Seleccionar hoja:</label>
-          <select id="sheet-select" aria-label="Hoja del archivo Excel a cargar"></select>
-          <button class="btn btn-primary" style="width:100%;margin-top:0.5rem;justify-content:center" onclick="loadSheet()">Cargar hoja</button>
+          <label style="font-size:0.73rem;color:var(--text2);display:block;margin-top:0.5rem;margin-bottom:0.25rem">{{ t('Seleccionar hoja:') }}</label>
+          <select id="sheet-select" aria-label="{{ t('Hoja del archivo Excel a cargar') }}"></select>
+          <button class="btn btn-primary" style="width:100%;margin-top:0.5rem;justify-content:center" onclick="loadSheet()">{{ t('Cargar hoja') }}</button>
         </div>
       </div>
 
@@ -159,18 +168,18 @@
       <div class="panel-section" id="pg-import-section" hidden>
         <div class="section-title">
           <svg class="icon-svg" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg>
-          <span>Origen real (solo lectura)</span>
+          <span>{{ t('Origen real (solo lectura)') }}</span>
         </div>
         <div class="cn-grid">
-          <button type="button" class="cn-card" onclick="openConnector('postgres_import')" aria-label="Importar datos desde PostgreSQL con un SELECT limitado (solo lectura)">
+          <button type="button" class="cn-card" onclick="openConnector('postgres_import')" aria-label="{{ t('Importar datos desde PostgreSQL con un SELECT limitado (solo lectura)') }}">
             <svg class="icon-svg" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg>
             <span>Postgres</span>
           </button>
-          <button type="button" class="cn-card" onclick="openConnector('s3_import')" aria-label="Importar un objeto CSV, TSV, JSON o Parquet desde S3 (solo lectura)">
+          <button type="button" class="cn-card" onclick="openConnector('s3_import')" aria-label="{{ t('Importar un objeto CSV, TSV, JSON o Parquet desde S3 (solo lectura)') }}">
             <svg class="icon-svg" viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
             <span>S3</span>
           </button>
-          <button type="button" class="cn-card" onclick="openConnector('bigquery_import')" aria-label="Importar datos desde una tabla de Google BigQuery con un SELECT limitado (solo lectura)">
+          <button type="button" class="cn-card" onclick="openConnector('bigquery_import')" aria-label="{{ t('Importar datos desde una tabla de Google BigQuery con un SELECT limitado (solo lectura)') }}">
             <svg class="icon-svg" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9Z"/><circle cx="12" cy="12" r="2.5"/></svg>
             <span>BigQuery</span>
           </button>
@@ -181,47 +190,47 @@
       <div class="panel-section" style="flex:1">
         <div class="section-title">
           <svg class="icon-svg" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
-          <span>Transformaciones</span>
+          <span>{{ t('Transformaciones') }}</span>
         </div>
 
-        <div class="cat-label">Estructural</div>
+        <div class="cat-label">{{ t('Estructural') }}</div>
         <div class="op-grid">
           <button class="op-btn" onclick="openModal('pivot')" disabled><span class="op-icon"><svg viewBox="0 0 24 24"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></svg></span>Pivot</button>
           <button class="op-btn" onclick="openModal('unpivot')" disabled><span class="op-icon"><svg viewBox="0 0 24 24"><path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/></svg></span>Unpivot</button>
-          <button class="op-btn" onclick="openModal('split_column')" disabled><span class="op-icon"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" x2="8.12" y1="4" y2="15.88"/><line x1="14.47" x2="20" y1="14.48" y2="20"/><line x1="8.12" x2="12" y1="8.12" y2="12"/></svg></span>Separar col.</button>
-          <button class="op-btn" onclick="openModal('split_to_rows')" disabled><span class="op-icon"><svg viewBox="0 0 24 24"><path d="M12 17V3"/><path d="m6 11 6 6 6-6"/><path d="M19 21H5"/></svg></span>Separar filas</button>
-          <button class="op-btn" onclick="openModal('set_header')" disabled><span class="op-icon"><svg viewBox="0 0 24 24"><path d="M6 12h12"/><path d="M6 20V4"/><path d="M18 20V4"/></svg></span>Def. encabezado</button>
-          <button class="op-btn" onclick="openModal('reorder_columns')" disabled><span class="op-icon"><svg viewBox="0 0 24 24"><path d="M11 6h9"/><path d="M11 12h9"/><path d="M11 18h9"/><path d="M4 4.5 3 5.5V9"/><path d="M2.5 9h3"/><path d="M3.5 13.75a1.5 1.5 0 1 1 2.5 1.25L3.5 18h3"/></svg></span>Reordenar</button>
+          <button class="op-btn" onclick="openModal('split_column')" disabled><span class="op-icon"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" x2="8.12" y1="4" y2="15.88"/><line x1="14.47" x2="20" y1="14.48" y2="20"/><line x1="8.12" x2="12" y1="8.12" y2="12"/></svg></span>{{ t('Separar col.') }}</button>
+          <button class="op-btn" onclick="openModal('split_to_rows')" disabled><span class="op-icon"><svg viewBox="0 0 24 24"><path d="M12 17V3"/><path d="m6 11 6 6 6-6"/><path d="M19 21H5"/></svg></span>{{ t('Separar filas') }}</button>
+          <button class="op-btn" onclick="openModal('set_header')" disabled><span class="op-icon"><svg viewBox="0 0 24 24"><path d="M6 12h12"/><path d="M6 20V4"/><path d="M18 20V4"/></svg></span>{{ t('Def. encabezado') }}</button>
+          <button class="op-btn" onclick="openModal('reorder_columns')" disabled><span class="op-icon"><svg viewBox="0 0 24 24"><path d="M11 6h9"/><path d="M11 12h9"/><path d="M11 18h9"/><path d="M4 4.5 3 5.5V9"/><path d="M2.5 9h3"/><path d="M3.5 13.75a1.5 1.5 0 1 1 2.5 1.25L3.5 18h3"/></svg></span>{{ t('Reordenar') }}</button>
         </div>
 
-        <div class="cat-label">Limpieza &amp; Filtrado</div>
+        <div class="cat-label">{{ t('Limpieza & Filtrado') }}</div>
         <div class="op-grid">
-          <button class="op-btn" onclick="openModal('drop_nulls')" disabled><span class="op-icon"><svg viewBox="0 0 24 24"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/><path d="M5 3v4"/><path d="M19 17v4"/><path d="M3 5h4"/><path d="M17 19h4"/></svg></span>Elim. nulos</button>
-          <button class="op-btn" onclick="openModal('drop_duplicates')" disabled><span class="op-icon"><svg viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg></span>Elim. dupl.</button>
-          <button class="op-btn" onclick="openModal('drop_rows')" disabled><span class="op-icon"><svg viewBox="0 0 24 24"><path d="M11 12H3"/><path d="M16 6H3"/><path d="M16 18H3"/><path d="m19 10-4 4"/><path d="m15 10 4 4"/></svg></span>Elim. filas</button>
-          <button class="op-btn" onclick="openModal('sampling')" disabled><span class="op-icon"><svg viewBox="0 0 24 24"><polygon points="16 3 21 3 21 8"/><line x1="4" x2="21" y1="20" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" x2="21" y1="15" y2="21"/><line x1="4" x2="9" y1="4" y2="9"/></svg></span>Muestreo</button>
-          <button class="op-btn" onclick="openModal('trim')" disabled><span class="op-icon"><svg viewBox="0 0 24 24"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg></span>Trim espacios</button>
-          <button class="op-btn" onclick="openModal('clean_newlines')" disabled><span class="op-icon"><svg viewBox="0 0 24 24"><polyline points="9 10 4 15 9 20"/><path d="M20 4v7a4 4 0 0 1-4 4H4"/></svg></span>Limpiar saltos</button>
+          <button class="op-btn" onclick="openModal('drop_nulls')" disabled><span class="op-icon"><svg viewBox="0 0 24 24"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/><path d="M5 3v4"/><path d="M19 17v4"/><path d="M3 5h4"/><path d="M17 19h4"/></svg></span>{{ t('Elim. nulos') }}</button>
+          <button class="op-btn" onclick="openModal('drop_duplicates')" disabled><span class="op-icon"><svg viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg></span>{{ t('Elim. dupl.') }}</button>
+          <button class="op-btn" onclick="openModal('drop_rows')" disabled><span class="op-icon"><svg viewBox="0 0 24 24"><path d="M11 12H3"/><path d="M16 6H3"/><path d="M16 18H3"/><path d="m19 10-4 4"/><path d="m15 10 4 4"/></svg></span>{{ t('Elim. filas') }}</button>
+          <button class="op-btn" onclick="openModal('sampling')" disabled><span class="op-icon"><svg viewBox="0 0 24 24"><polygon points="16 3 21 3 21 8"/><line x1="4" x2="21" y1="20" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" x2="21" y1="15" y2="21"/><line x1="4" x2="9" y1="4" y2="9"/></svg></span>{{ t('Muestreo') }}</button>
+          <button class="op-btn" onclick="openModal('trim')" disabled><span class="op-icon"><svg viewBox="0 0 24 24"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg></span>{{ t('Trim espacios') }}</button>
+          <button class="op-btn" onclick="openModal('clean_newlines')" disabled><span class="op-icon"><svg viewBox="0 0 24 24"><polyline points="9 10 4 15 9 20"/><path d="M20 4v7a4 4 0 0 1-4 4H4"/></svg></span>{{ t('Limpiar saltos') }}</button>
         </div>
 
-        <div class="cat-label">Texto &amp; Tipos</div>
+        <div class="cat-label">{{ t('Texto & Tipos') }}</div>
         <div class="op-grid">
-          <button class="op-btn" onclick="openModal('change_case')" disabled><span class="op-icon"><svg viewBox="0 0 24 24"><path d="m3 15 4-8 4 8"/><path d="M4 13h6"/><circle cx="18" cy="12" r="3"/><path d="M21 9v6"/></svg></span>May/Min</button>
-          <button class="op-btn" onclick="openModal('replace')" disabled><span class="op-icon"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg></span>Reemplazar</button>
-          <button class="op-btn" onclick="openModal('rename_column')" disabled><span class="op-icon"><svg viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg></span>Renombrar</button>
-          <button class="op-btn" onclick="openModal('drop_column')" disabled><span class="op-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg></span>Elim. col.</button>
-          <button class="op-btn" onclick="openModal('change_type')" disabled><span class="op-icon"><svg viewBox="0 0 24 24"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></svg></span>Tipo dato</button>
-          <button class="op-btn" onclick="openModal('regex_mask')" disabled><span class="op-icon"><svg viewBox="0 0 24 24"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></svg></span>Enmascarar PII</button>
-          <button class="op-btn" onclick="openModal('concatenar_columnas')" disabled><span class="op-icon"><svg viewBox="0 0 24 24"><path d="M17 6.1H3"/><path d="M21 12.1H3"/><path d="M15.1 18H3"/></svg></span>Concatenar</button>
+          <button class="op-btn" onclick="openModal('change_case')" disabled><span class="op-icon"><svg viewBox="0 0 24 24"><path d="m3 15 4-8 4 8"/><path d="M4 13h6"/><circle cx="18" cy="12" r="3"/><path d="M21 9v6"/></svg></span>{{ t('May/Min') }}</button>
+          <button class="op-btn" onclick="openModal('replace')" disabled><span class="op-icon"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg></span>{{ t('Reemplazar') }}</button>
+          <button class="op-btn" onclick="openModal('rename_column')" disabled><span class="op-icon"><svg viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg></span>{{ t('Renombrar') }}</button>
+          <button class="op-btn" onclick="openModal('drop_column')" disabled><span class="op-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg></span>{{ t('Elim. col.') }}</button>
+          <button class="op-btn" onclick="openModal('change_type')" disabled><span class="op-icon"><svg viewBox="0 0 24 24"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></svg></span>{{ t('Tipo dato') }}</button>
+          <button class="op-btn" onclick="openModal('regex_mask')" disabled><span class="op-icon"><svg viewBox="0 0 24 24"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></svg></span>{{ t('Enmascarar PII') }}</button>
+          <button class="op-btn" onclick="openModal('concatenar_columnas')" disabled><span class="op-icon"><svg viewBox="0 0 24 24"><path d="M17 6.1H3"/><path d="M21 12.1H3"/><path d="M15.1 18H3"/></svg></span>{{ t('Concatenar') }}</button>
         </div>
 
-        <div class="cat-label">Reglas &amp; Operaciones</div>
+        <div class="cat-label">{{ t('Reglas & Operaciones') }}</div>
         <div class="op-grid">
-          <button class="op-btn" onclick="openModal('filter')" disabled><span class="op-icon"><svg viewBox="0 0 24 24"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg></span>Filtrar</button>
-          <button class="op-btn" onclick="openModal('sort')" disabled><span class="op-icon"><svg viewBox="0 0 24 24"><path d="m3 16 4 4 4-4"/><path d="M7 20V4"/><path d="M11 4h10"/><path d="M11 8h7"/><path d="M11 12h4"/></svg></span>Ordenar</button>
+          <button class="op-btn" onclick="openModal('filter')" disabled><span class="op-icon"><svg viewBox="0 0 24 24"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg></span>{{ t('Filtrar') }}</button>
+          <button class="op-btn" onclick="openModal('sort')" disabled><span class="op-icon"><svg viewBox="0 0 24 24"><path d="m3 16 4 4 4-4"/><path d="M7 20V4"/><path d="M11 4h10"/><path d="M11 8h7"/><path d="M11 12h4"/></svg></span>{{ t('Ordenar') }}</button>
           <button class="op-btn" onclick="openModal('group_by')" disabled><span class="op-icon"><svg viewBox="0 0 24 24"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg></span>Group By</button>
           <button class="op-btn" onclick="openModal('merge')" disabled><span class="op-icon"><svg viewBox="0 0 24 24"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 0 0 9 9"/></svg></span>Join/Merge</button>
-          <button class="op-btn" onclick="openModal('calculated_column')" disabled><span class="op-icon"><svg viewBox="0 0 24 24"><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16" y1="14" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/></svg></span>Col. Calculada</button>
+          <button class="op-btn" onclick="openModal('calculated_column')" disabled><span class="op-icon"><svg viewBox="0 0 24 24"><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16" y1="14" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/></svg></span>{{ t('Col. Calculada') }}</button>
           <button class="op-btn" onclick="openModal('detectar_outliers')" disabled><span class="op-icon"><svg viewBox="0 0 24 24"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg></span>Outliers</button>
         </div>
       </div>
@@ -249,14 +258,14 @@
           </svg>
         </div>
         <h2>Cat_flip Studio ETL</h2>
-        <p>Carga un archivo {{ fmt.read_html()|safe }} desde el panel izquierdo para empezar tu pipeline.</p>
+        <p>{{ t('Carga un archivo {fmts} desde el panel izquierdo para empezar tu pipeline.', fmts=fmt.read_html())|safe }}</p>
         <div class="empty-state-cta">
           <button class="btn btn-primary" onclick="openDatasetPicker()">
             <svg class="icon-svg" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
-            <span>Cargar archivo</span>
+            <span>{{ t('Cargar archivo') }}</span>
           </button>
           <button class="btn btn-secondary" onclick="openDatasetPicker()">
-            <span>Ver datasets demo</span>
+            <span>{{ t('Ver datasets demo') }}</span>
           </button>
         </div>
       </div>
@@ -265,27 +274,27 @@
         <!-- Auto-mapeo de tipos: sugerencias heurísticas al cargar (esquema completo) -->
         <div class="type-suggest-bar" id="type-suggest-bar" role="status" hidden>
           <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></svg>
-          <span class="type-suggest-label">Tipos sugeridos al cargar:</span>
+          <span class="type-suggest-label">{{ t('Tipos sugeridos al cargar:') }}</span>
           <span class="type-suggest-chips" id="type-suggest-chips"></span>
           <div class="type-suggest-actions">
-            <button class="btn btn-primary" id="type-suggest-apply" onclick="applyTypeSuggestions()">Aplicar</button>
-            <button class="btn btn-secondary" onclick="dismissTypeSuggestions()">Descartar</button>
+            <button class="btn btn-primary" id="type-suggest-apply" onclick="applyTypeSuggestions()">{{ t('Aplicar') }}</button>
+            <button class="btn btn-secondary" onclick="dismissTypeSuggestions()">{{ t('Descartar') }}</button>
           </div>
         </div>
         <!-- Escaneo de PII al cargar: heurística sobre los presets de regex_mask -->
         <div class="type-suggest-bar pii-suggest-bar" id="pii-suggest-bar" role="status" hidden>
           <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
-          <span class="type-suggest-label">Posible PII detectado al cargar:</span>
+          <span class="type-suggest-label">{{ t('Posible PII detectado al cargar:') }}</span>
           <span class="type-suggest-chips" id="pii-suggest-chips"></span>
           <div class="type-suggest-actions">
-            <button class="btn btn-primary" id="pii-suggest-apply" onclick="applyPiiSuggestions()">Enmascarar</button>
-            <button class="btn btn-secondary" onclick="dismissPiiSuggestions()">Descartar</button>
+            <button class="btn btn-primary" id="pii-suggest-apply" onclick="applyPiiSuggestions()">{{ t('Enmascarar') }}</button>
+            <button class="btn btn-secondary" onclick="dismissPiiSuggestions()">{{ t('Descartar') }}</button>
           </div>
         </div>
         <div class="table-wrap" id="table-wrap"></div>
         <div id="truncated-msg" class="truncated-msg" style="display:none">
           <svg class="icon-svg" viewBox="0 0 24 24" style="width:14px;height:14px;vertical-align:-2px;margin-right:4px;"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" x2="12" y1="9" y2="13"/><line x1="12" x2="12.01" y1="17" y2="17"/></svg>
-          <span>Mostrando las primeras 5000 filas. El dataset completo vive en memoria.</span>
+          <span>{{ t('Mostrando las primeras 5000 filas. El dataset completo vive en memoria.') }}</span>
         </div>
       </div>
       <!-- Stats -->
@@ -293,27 +302,27 @@
         <div class="stats-grid" id="stats-grid"></div>
         <!-- Perfilado de correlaciones — heatmap (roadmap) -->
         <div class="corr-block">
-          <h3 class="corr-title">Correlaciones — heatmap</h3>
-          <div class="corr-table-wrap" id="corr-grid" role="region" aria-label="Matriz de correlaciones" tabindex="0"></div>
+          <h3 class="corr-title">{{ t('Correlaciones — heatmap') }}</h3>
+          <div class="corr-table-wrap" id="corr-grid" role="region" aria-label="{{ t('Matriz de correlaciones') }}" tabindex="0"></div>
         </div>
       </div>
       <!-- Schema & Profiling (F3.1) -->
       <div class="tab-content" id="tab-schema">
-        <div class="schema-wrap" id="schema-wrap" tabindex="0" aria-label="Tabla de esquema y perfilado de columnas"></div>
+        <div class="schema-wrap" id="schema-wrap" tabindex="0" aria-label="{{ t('Tabla de esquema y perfilado de columnas') }}"></div>
       </div>
       <!-- Lineage Graph (F3.3) -->
       <div class="tab-content" id="tab-lineage">
-        <div class="lin-wrap" id="lin-wrap" tabindex="0" aria-label="Grafo de linaje del pipeline"></div>
+        <div class="lin-wrap" id="lin-wrap" tabindex="0" aria-label="{{ t('Grafo de linaje del pipeline') }}"></div>
       </div>
       <!-- Code -->
       <div class="tab-content" id="tab-code">
         <div class="code-area">
-          <pre id="code-pre"># El código Python generado aparecerá aquí conforme apliques transformaciones</pre>
+          <pre id="code-pre">{{ t('# El código Python generado aparecerá aquí conforme apliques transformaciones') }}</pre>
         </div>
         <div class="code-actions">
           <button class="btn btn-secondary" onclick="copyCode()">
             <svg class="icon-svg" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
-            <span>Copiar código</span>
+            <span>{{ t('Copiar código') }}</span>
           </button>
         </div>
       </div>
@@ -323,15 +332,15 @@
           <div class="dash-bar">
             <div class="dash-head">
               <span class="dash-kicker">Dashboard</span>
-              <span class="dash-status" id="dashboard-status" role="status" aria-live="polite">Prototipo local con Perspective (WASM) — sin red</span>
+              <span class="dash-status" id="dashboard-status" role="status" aria-live="polite">{{ t('Prototipo local con Perspective (WASM) — sin red') }}</span>
             </div>
             <div class="dash-actions">
-              <button type="button" class="btn btn-secondary dash-btn" onclick="resetDashboardView()">Restablecer vista</button>
-              <button type="button" class="btn btn-secondary dash-btn" onclick="loadDashboard()">Recargar</button>
+              <button type="button" class="btn btn-secondary dash-btn" onclick="resetDashboardView()">{{ t('Restablecer vista') }}</button>
+              <button type="button" class="btn btn-secondary dash-btn" onclick="loadDashboard()">{{ t('Recargar') }}</button>
             </div>
           </div>
           <div class="dash-empty" id="dashboard-empty">
-            <p>Carga un archivo o una demo para explorar el dashboard con Perspective.</p>
+            <p>{{ t('Carga un archivo o una demo para explorar el dashboard con Perspective.') }}</p>
           </div>
           <div class="dash-viewer-wrap" id="dashboard-viewer-wrap" hidden>
             <perspective-viewer id="dashboard-viewer" theme="Pro"></perspective-viewer>
@@ -342,11 +351,11 @@
   </main>
 
   <!-- ─ RIGHT PANEL: Pipeline & Exportación ──────────────────────────────── -->
-  <aside class="panel panel-right" id="panel-right" aria-label="Panel de pipeline y exportación">
+  <aside class="panel panel-right" id="panel-right" aria-label="{{ t('Panel de pipeline y exportación') }}">
     <!-- Rail colapsado -->
-    <div class="rail-label" onclick="togglePanel('right')" title="Expandir panel de pipeline y exportación">
+    <div class="rail-label" onclick="togglePanel('right')" title="{{ t('Expandir panel de pipeline y exportación') }}">
       <svg viewBox="0 0 24 24"><rect width="8" height="8" x="3" y="3" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect width="8" height="8" x="13" y="13" rx="2"/></svg>
-      <span>Pipeline &amp; Receta</span>
+      <span>{{ t('Pipeline & Receta') }}</span>
     </div>
 
     <!-- Contenido del panel -->
@@ -355,17 +364,17 @@
       <div class="panel-section">
         <div class="section-title">
           <svg class="icon-svg" viewBox="0 0 24 24"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg>
-          <span>Control de flujo</span>
+          <span>{{ t('Control de flujo') }}</span>
         </div>
         <div class="actions" style="flex-direction:column; gap:0.4rem">
           <div style="display:flex;gap:0.4rem;width:100%">
-            <button class="btn btn-secondary" onclick="undo()" id="btn-undo" disabled style="flex:1;justify-content:center" title="Revierte el último paso (Ctrl+Z)">
+            <button class="btn btn-secondary" onclick="undo()" id="btn-undo" disabled style="flex:1;justify-content:center" title="{{ t('Revierte el último paso (Ctrl+Z)') }}">
               <svg class="icon-svg" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>
-              <span>Deshacer</span>
+              <span>{{ t('Deshacer') }}</span>
             </button>
-            <button class="btn btn-secondary" onclick="redo()" id="btn-redo" disabled style="flex:1;justify-content:center" title="Re-aplica el paso deshecho (Ctrl+Shift+Z)">
+            <button class="btn btn-secondary" onclick="redo()" id="btn-redo" disabled style="flex:1;justify-content:center" title="{{ t('Re-aplica el paso deshecho (Ctrl+Shift+Z)') }}">
               <svg class="icon-svg" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg>
-              <span>Rehacer</span>
+              <span>{{ t('Rehacer') }}</span>
             </button>
           </div>
           <div style="display:flex;gap:0.4rem;width:100%">
@@ -394,27 +403,27 @@
           </div>
           <button class="btn btn-purple" onclick="exportScript()" id="btn-script" disabled style="width:100%;justify-content:center">
             <svg class="icon-svg" viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
-            <span>Exportar pipeline .py</span>
+            <span>{{ t('Exportar pipeline .py') }}</span>
           </button>
           <button class="btn btn-secondary" onclick="saveRecipe()" id="btn-recipe" disabled style="width:100%;justify-content:center">
             <svg class="icon-svg" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
-            <span>Exportar receta .catrecipe</span>
+            <span>{{ t('Exportar receta .catrecipe') }}</span>
           </button>
           <button class="btn btn-secondary" onclick="downloadRecipe()" id="btn-recipe-py" disabled style="width:100%;justify-content:center">
             <svg class="icon-svg" viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/><line x1="12" x2="2" y1="4" y2="20"/></svg>
-            <span>Exportar receta .py</span>
+            <span>{{ t('Exportar receta .py') }}</span>
           </button>
           <button class="btn btn-secondary" onclick="openRecipePicker()" id="btn-load-recipe" style="width:100%;justify-content:center">
             <svg class="icon-svg" viewBox="0 0 24 24"><path d="m6 14 1.45-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.55 6a2 2 0 0 1-1.94 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></svg>
-            <span>Cargar receta</span>
+            <span>{{ t('Cargar receta') }}</span>
           </button>
-          <button class="btn btn-secondary" onclick="openRecipeLibrary()" id="btn-recipe-library" style="width:100%;justify-content:center" title="Biblioteca local de recetas guardadas y plantillas de limpieza">
+          <button class="btn btn-secondary" onclick="openRecipeLibrary()" id="btn-recipe-library" style="width:100%;justify-content:center" title="{{ t('Biblioteca local de recetas guardadas y plantillas de limpieza') }}">
             <svg class="icon-svg" viewBox="0 0 24 24"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
-            <span>Biblioteca de recetas</span>
+            <span>{{ t('Biblioteca de recetas') }}</span>
           </button>
           <button class="btn btn-secondary" onclick="openCsvRecipePicker()" id="btn-csv-recipe" style="width:100%;justify-content:center">
             <svg class="icon-svg" viewBox="0 0 24 24"><path d="M4 22h14a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v4"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="m3 15 2 2 4-4"/></svg>
-            <span>Receta desde CSV…</span>
+            <span>{{ t('Receta desde CSV…') }}</span>
           </button>
           <input type="file" id="recipe-file" accept=".catrecipe,.json,.catflip.json" hidden onchange="loadRecipeFile(this)">
           <input type="file" id="csv-recipe-file" accept=".csv,.tsv" hidden onchange="openCsvRecipe(this)">
@@ -425,14 +434,14 @@
       <div class="panel-section">
         <div class="section-title">
           <svg class="icon-svg" viewBox="0 0 24 24"><path d="M12 2v20"/><path d="M5 8h14"/><path d="M5 16h14"/><ellipse cx="12" cy="8" rx="7" ry="3"/><ellipse cx="12" cy="16" rx="7" ry="3"/></svg>
-          <span>Destinos (demo)</span>
+          <span>{{ t('Destinos (demo)') }}</span>
         </div>
         <div class="cn-grid">
-          <button type="button" class="cn-card" onclick="openConnector('snowflake')" aria-label="Simular envío a Snowflake (demo)">
+          <button type="button" class="cn-card" onclick="openConnector('snowflake')" aria-label="{{ t('Simular envío a Snowflake (demo)') }}">
             <svg class="icon-svg" viewBox="0 0 24 24"><path d="M12 2v20"/><path d="m20 6-16 12"/><path d="m4 6 16 12"/></svg>
             <span>Snowflake</span>
           </button>
-          <button type="button" class="cn-card" onclick="openConnector('webhook')" aria-label="Simular envío a un Webhook REST (demo)">
+          <button type="button" class="cn-card" onclick="openConnector('webhook')" aria-label="{{ t('Simular envío a un Webhook REST (demo)') }}">
             <svg class="icon-svg" viewBox="0 0 24 24"><path d="M4 12h6"/><path d="m14 5 7 7-7 7"/><circle cx="4" cy="12" r="1.5"/></svg>
             <span>Webhook</span>
           </button>
@@ -443,18 +452,18 @@
       <div class="panel-section" id="pg-section" hidden>
         <div class="section-title">
           <svg class="icon-svg" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg>
-          <span>Destino real</span>
+          <span>{{ t('Destino real') }}</span>
         </div>
         <div class="cn-grid">
-          <button type="button" class="cn-card" onclick="openConnector('postgres')" aria-label="Exportar el dataset a una base de datos PostgreSQL (conexión real)">
+          <button type="button" class="cn-card" onclick="openConnector('postgres')" aria-label="{{ t('Exportar el dataset a una base de datos PostgreSQL (conexión real)') }}">
             <svg class="icon-svg" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg>
             <span>Postgres</span>
           </button>
-          <button type="button" class="cn-card" onclick="openConnector('s3')" aria-label="Exportar el dataset a un bucket S3 como CSV (subida real)">
+          <button type="button" class="cn-card" onclick="openConnector('s3')" aria-label="{{ t('Exportar el dataset a un bucket S3 como CSV (subida real)') }}">
             <svg class="icon-svg" viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
             <span>S3</span>
           </button>
-          <button type="button" class="cn-card" onclick="openConnector('bigquery')" aria-label="Exportar el dataset a una tabla de Google BigQuery (conexión real)">
+          <button type="button" class="cn-card" onclick="openConnector('bigquery')" aria-label="{{ t('Exportar el dataset a una tabla de Google BigQuery (conexión real)') }}">
             <svg class="icon-svg" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9Z"/><circle cx="12" cy="12" r="2.5"/></svg>
             <span>BigQuery</span>
           </button>
@@ -465,12 +474,12 @@
       <div class="panel-section">
         <div class="section-title">
           <svg class="icon-svg" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
-          <span>Validación de esquema</span>
+          <span>{{ t('Validación de esquema') }}</span>
           <span class="sv-badge" id="valid-badge" hidden></span>
         </div>
         <button class="btn btn-secondary" onclick="openSchemaRules()" id="btn-schema-rules" style="width:100%;justify-content:center">
           <svg class="icon-svg" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
-          <span>Gestionar reglas</span>
+          <span>{{ t('Gestionar reglas') }}</span>
         </button>
       </div>
 
@@ -478,7 +487,7 @@
       <div class="panel-section" style="flex:1;display:flex;flex-direction:column;">
         <div class="section-title">
           <svg class="icon-svg" viewBox="0 0 24 24"><rect width="8" height="8" x="3" y="3" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect width="8" height="8" x="13" y="13" rx="2"/></svg>
-          <span>Pipeline — Receta</span>
+          <span>{{ t('Pipeline — Receta') }}</span>
         </div>
         <!-- Barra de benchmark — tiempo por paso (roadmap) -->
         <div class="bench" id="bench-block" hidden>
@@ -488,7 +497,7 @@
         <div id="pipeline-list" style="flex:1">
           <div class="pipeline-empty" id="pipeline-empty">
             <svg viewBox="0 0 24 24"><line x1="6" x2="6" y1="3" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>
-            <span>Los pasos aplicados aparecerán aquí como tarjetas de receta.</span>
+            <span>{{ t('Los pasos aplicados aparecerán aquí como tarjetas de receta.') }}</span>
           </div>
         </div>
       </div>
@@ -502,20 +511,20 @@
   <span class="footer-brand">🐈 Cat_flip Studio ETL · <a class="footer-link" href="https://github.com/lpardo303/Cat_flip/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT</a></span>
   <span class="footer-support">
     <a class="footer-btn" href="https://ko-fi.com/lpardo303" target="_blank" rel="noopener noreferrer" title="Buy me a coffee on Ko-fi">☕ Buy me a coffee</a>
-    <a class="footer-btn" href="https://github.com/sponsors/lpardo303" target="_blank" rel="noopener noreferrer" title="Apoya el proyecto con GitHub Sponsors">♥ Sponsors</a>
+    <a class="footer-btn" href="https://github.com/sponsors/lpardo303" target="_blank" rel="noopener noreferrer" title="{{ t('Apoya el proyecto con GitHub Sponsors') }}">♥ Sponsors</a>
   </span>
 </footer>
 
 <!-- ══ MODAL ══════════════════════════════════════════════════════════════ -->
 <div class="modal-overlay" id="modal-overlay" onclick="if(event.target===this)closeModal()">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-    <h2 id="modal-title">Operación</h2>
+    <h2 id="modal-title">{{ t('Operación') }}</h2>
     <div id="modal-body"></div>
     <div class="modal-footer">
-      <button class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-secondary" onclick="closeModal()">{{ t('Cancelar') }}</button>
       <button class="btn btn-primary" onclick="confirmModal()">
         <svg class="icon-svg" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
-        <span>Aplicar</span>
+        <span>{{ t('Aplicar') }}</span>
       </button>
     </div>
   </div>
@@ -526,21 +535,21 @@
   <div class="modal" style="width: 440px;" role="dialog" aria-modal="true" aria-labelledby="colvis-title">
     <h2 id="colvis-title">
       <svg class="icon-svg" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
-      <span>Visibilidad de Columnas</span>
+      <span>{{ t('Visibilidad de Columnas') }}</span>
     </h2>
     <div style="display:flex; justify-content:space-between; align-items:center; margin-top:0.25rem; margin-bottom:0.75rem;">
-      <span style="font-size:0.75rem; color:var(--text2)">Selecciona las columnas visibles:</span>
+      <span style="font-size:0.75rem; color:var(--text2)">{{ t('Selecciona las columnas visibles:') }}</span>
       <div style="display:flex; gap:0.4rem;">
-        <button type="button" class="btn btn-secondary" style="font-size:0.7rem; padding:0.2rem 0.5rem" onclick="setAllColVis(true)">Mostrar todas</button>
-        <button type="button" class="btn btn-secondary" style="font-size:0.7rem; padding:0.2rem 0.5rem" onclick="setAllColVis(false)">Ocultar todas</button>
+        <button type="button" class="btn btn-secondary" style="font-size:0.7rem; padding:0.2rem 0.5rem" onclick="setAllColVis(true)">{{ t('Mostrar todas') }}</button>
+        <button type="button" class="btn btn-secondary" style="font-size:0.7rem; padding:0.2rem 0.5rem" onclick="setAllColVis(false)">{{ t('Ocultar todas') }}</button>
       </div>
     </div>
     <div class="col-check" id="colvis-list" style="max-height: 200px;"></div>
     <div class="modal-footer">
-      <button class="btn btn-secondary" onclick="closeColVisModal()">Cancelar</button>
+      <button class="btn btn-secondary" onclick="closeColVisModal()">{{ t('Cancelar') }}</button>
       <button class="btn btn-primary" onclick="applyColVis()">
         <svg class="icon-svg" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
-        <span>Aplicar</span>
+        <span>{{ t('Aplicar') }}</span>
       </button>
     </div>
   </div>
@@ -551,24 +560,24 @@
   <div class="modal" style="width: 520px;" role="dialog" aria-modal="true" aria-labelledby="ds-title">
     <h2 id="ds-title">
       <svg class="icon-svg" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg>
-      <span>Fuente de datos</span>
+      <span>{{ t('Fuente de datos') }}</span>
     </h2>
-    <p class="ds-picker-sub">Elige un dataset demo o carga tu propio archivo.</p>
+    <p class="ds-picker-sub">{{ t('Elige un dataset demo o carga tu propio archivo.') }}</p>
     <div class="ds-grid" id="ds-grid"></div>
     <div class="ds-dropzone" id="ds-dropzone" role="button" tabindex="0" onclick="document.getElementById('file-input').click()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();document.getElementById('file-input').click()}">
       <svg class="icon-svg" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
-      <span><strong>Arrastra</strong> un archivo aquí —o varios a la vez— o clic para examinar</span>        <span class="ds-dropzone-hint">{{ fmt.read_dots() }} · arrastra varios para fusionarlos</span>
+      <span>{{ t('<strong>Arrastra</strong> un archivo aquí —o varios a la vez— o clic para examinar')|safe }}</span>        <span class="ds-dropzone-hint">{{ t('{fmt} · arrastra varios para fusionarlos', fmt=fmt.read_dots()) }}</span>
     </div>
     <button type="button" class="btn btn-secondary bm-open-btn" onclick="openBatchMerge([])">
       <svg class="icon-svg" viewBox="0 0 24 24"><path d="M12 2v6"/><path d="m8 6 4-4 4 4"/><path d="M20 10v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-9"/><path d="M2 10h20"/></svg>
-      <span>Fusionar varios archivos…</span>
+      <span>{{ t('Fusionar varios archivos…') }}</span>
     </button>
     <input type="file" id="batch-file-input" accept="{{ fmt.read_accept() }}" multiple hidden>
     <div class="modal-footer">
-      <button class="btn btn-secondary" onclick="closeDatasetPicker()">Cancelar</button>
+      <button class="btn btn-secondary" onclick="closeDatasetPicker()">{{ t('Cancelar') }}</button>
       <button class="btn btn-primary" onclick="document.getElementById('file-input').click()">
         <svg class="icon-svg" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
-        <span>Examinar archivos</span>
+        <span>{{ t('Examinar archivos') }}</span>
       </button>
     </div>
   </div>
@@ -579,51 +588,51 @@
   <div class="modal" style="width: 640px; max-height: 88vh;" role="dialog" aria-modal="true" aria-labelledby="bm-title">
     <h2 id="bm-title">
       <svg class="icon-svg" viewBox="0 0 24 24"><path d="M12 2v6"/><path d="m8 6 4-4 4 4"/><path d="M20 10v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-9"/><path d="M2 10h20"/></svg>
-      <span>Fusionar varios archivos</span>
+      <span>{{ t('Fusionar varios archivos') }}</span>
     </h2>
-    <p class="ds-picker-sub">Consolida varios archivos en un solo dataset. Las columnas que falten en un archivo quedan vacías en sus filas; ninguna se pierde.</p>
+    <p class="ds-picker-sub">{{ t('Consolida varios archivos en un solo dataset. Las columnas que falten en un archivo quedan vacías en sus filas; ninguna se pierde.') }}</p>
 
-    <div class="bm-files" id="bm-files" aria-label="Archivos seleccionados"></div>
-    <button type="button" class="btn btn-secondary bm-add" onclick="document.getElementById('batch-file-input').click()">+ Añadir archivos</button>
+    <div class="bm-files" id="bm-files" aria-label="{{ t('Archivos seleccionados') }}"></div>
+    <button type="button" class="btn btn-secondary bm-add" onclick="document.getElementById('batch-file-input').click()">{{ t('+ Añadir archivos') }}</button>
 
     <div id="bm-preview" class="bm-preview" aria-live="polite"></div>
 
-    <label for="bm-mode">Modo de consolidación:</label>
-    <select id="bm-mode" aria-label="Modo de consolidación">
-      <option value="dynamic">Dinámico — unión de todos los encabezados</option>
-      <option value="template">Plantilla — esquema maestro de referencia</option>
+    <label for="bm-mode">{{ t('Modo de consolidación:') }}</label>
+    <select id="bm-mode" aria-label="{{ t('Modo de consolidación') }}">
+      <option value="dynamic">{{ t('Dinámico — unión de todos los encabezados') }}</option>
+      <option value="template">{{ t('Plantilla — esquema maestro de referencia') }}</option>
     </select>
 
     <label class="bm-source" for="bm-add-source">
       <input type="checkbox" id="bm-add-source" checked>
-      Añadir la columna «Archivo de origen» al principio, con el nombre del archivo de cada fila
+      {{ t('Añadir la columna «Archivo de origen» al principio, con el nombre del archivo de cada fila') }}
     </label>
 
     <div id="bm-dynamic-fields">
-      <label>Columnas fijas al inicio (bloque estructural):</label>
+      <label>{{ t('Columnas fijas al inicio (bloque estructural):') }}</label>
       <div class="col-check bm-block" id="bm-check"></div>
-      <label for="bm-rest">Resto de columnas:</label>
-      <select id="bm-rest" aria-label="Orden del resto de columnas">
-        <option value="append">Aparición — el orden de los archivos, nuevas al final</option>
-        <option value="alpha">Alfabético — A→Z ignorando mayúsculas</option>
+      <label for="bm-rest">{{ t('Resto de columnas:') }}</label>
+      <select id="bm-rest" aria-label="{{ t('Orden del resto de columnas') }}">
+        <option value="append">{{ t('Aparición — el orden de los archivos, nuevas al final') }}</option>
+        <option value="alpha">{{ t('Alfabético — A→Z ignorando mayúsculas') }}</option>
       </select>
-      <p class="bm-hint">Sin ninguna columna fija, el orden sale del primer archivo y lo nuevo se añade al final.</p>
+      <p class="bm-hint">{{ t('Sin ninguna columna fija, el orden sale del primer archivo y lo nuevo se añade al final.') }}</p>
     </div>
 
     <div id="bm-template-fields" style="display:none">
-      <label>Archivo de esquema maestro (plantilla):</label>
+      <label>{{ t('Archivo de esquema maestro (plantilla):') }}</label>
       <div class="bm-template-row">
-        <button type="button" class="btn btn-secondary" onclick="document.getElementById('bm-template-file').click()">Subir plantilla…</button>
+        <button type="button" class="btn btn-secondary" onclick="document.getElementById('bm-template-file').click()">{{ t('Subir plantilla…') }}</button>
         <input type="file" id="bm-template-file" accept="{{ fmt.read_accept() }}" hidden>
-        <span id="bm-template-info" class="bm-template-info">Sin plantilla</span>
+        <span id="bm-template-info" class="bm-template-info">{{ t('Sin plantilla') }}</span>
       </div>
       <div id="bm-template-summary" class="bm-template-summary"></div>
-      <p class="bm-hint">La plantilla define el orden y el conjunto exacto de columnas: lo que sobre se descarta y lo que falte queda vacío.</p>
+      <p class="bm-hint">{{ t('La plantilla define el orden y el conjunto exacto de columnas: lo que sobre se descarta y lo que falte queda vacío.') }}</p>
     </div>
 
     <div class="modal-footer">
-      <button class="btn btn-secondary" onclick="closeBatchMerge()">Cancelar</button>
-      <button class="btn btn-primary" id="bm-confirm" onclick="confirmBatchMerge()" disabled>Consolidar</button>
+      <button class="btn btn-secondary" onclick="closeBatchMerge()">{{ t('Cancelar') }}</button>
+      <button class="btn btn-primary" id="bm-confirm" onclick="confirmBatchMerge()" disabled>{{ t('Consolidar') }}</button>
     </div>
   </div>
 </div>
@@ -633,29 +642,29 @@
   <div class="modal ep-modal" style="width: 640px;" role="dialog" aria-modal="true" aria-labelledby="ep-title">
     <h2 id="ep-title">
       <svg class="icon-svg" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></svg>
-      <span>Ejecutar pipeline</span>
+      <span>{{ t('Ejecutar pipeline') }}</span>
     </h2>
 
     <div class="ep-meta">
       <span class="ep-meta-file" id="ep-file">receta.catflip.json</span>
       <span class="ep-meta-sep" aria-hidden="true">·</span>
-      <span id="ep-steps">— pasos</span>
+      <span id="ep-steps">{{ t('— pasos') }}</span>
       <span class="ep-meta-sep" aria-hidden="true">·</span>
       <span class="ep-shape" id="ep-shape">—</span>
     </div>
 
     <div class="ep-progress-row">
-      <div class="ep-progress" id="ep-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Progreso de la ejecución de la receta">
+      <div class="ep-progress" id="ep-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="{{ t('Progreso de la ejecución de la receta') }}">
         <div class="ep-progress-fill" id="ep-progress-fill"></div>
       </div>
       <span class="ep-pct" id="ep-pct">0%</span>
     </div>
 
-    <div class="ep-console" id="ep-console" role="log" aria-live="polite" tabindex="0" aria-label="Consola de ejecución de la receta"></div>
+    <div class="ep-console" id="ep-console" role="log" aria-live="polite" tabindex="0" aria-label="{{ t('Consola de ejecución de la receta') }}"></div>
 
     <div class="modal-footer">
       <span class="ep-status" id="ep-status"></span>
-      <button class="btn btn-secondary" id="ep-action" onclick="closeExecPipe()">Cancelar</button>
+      <button class="btn btn-secondary" id="ep-action" onclick="closeExecPipe()">{{ t('Cancelar') }}</button>
     </div>
   </div>
 </div>
@@ -665,38 +674,38 @@
   <div class="modal sd-modal" style="width: 680px;" role="dialog" aria-modal="true" aria-labelledby="sd-title">
     <h2 id="sd-title">
       <svg class="icon-svg" viewBox="0 0 24 24"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><path d="M11 18H8a2 2 0 0 1-2-2V9"/></svg>
-      <span>¿Qué cambió este paso?</span>
+      <span>{{ t('¿Qué cambió este paso?') }}</span>
     </h2>
 
     <div class="sd-meta">
-      <span class="sd-step-badge" id="sd-step-badge">Paso 1</span>
+      <span class="sd-step-badge" id="sd-step-badge">{{ t('Paso 1') }}</span>
       <span class="sd-op" id="sd-op">—</span>
       <span class="sd-params" id="sd-params"></span>
     </div>
 
     <div class="sd-summary" id="sd-summary">
-      <div class="sd-sum-item"><span class="sd-sum-label">Forma</span><span class="sd-sum-value sd-mono" id="sd-shape">—</span></div>
-      <div class="sd-sum-item"><span class="sd-sum-label">Filas</span><span class="sd-sum-value sd-mono" id="sd-rows">—</span></div>
-      <div class="sd-sum-item"><span class="sd-sum-label">Columnas</span><span class="sd-sum-value sd-mono" id="sd-cols-sum">—</span></div>
-      <div class="sd-sum-item"><span class="sd-sum-label">Celdas cambiadas</span><span class="sd-sum-value sd-mono" id="sd-changed">—</span></div>
+      <div class="sd-sum-item"><span class="sd-sum-label">{{ t('Forma') }}</span><span class="sd-sum-value sd-mono" id="sd-shape">—</span></div>
+      <div class="sd-sum-item"><span class="sd-sum-label">{{ t('Filas') }}</span><span class="sd-sum-value sd-mono" id="sd-rows">—</span></div>
+      <div class="sd-sum-item"><span class="sd-sum-label">{{ t('Columnas') }}</span><span class="sd-sum-value sd-mono" id="sd-cols-sum">—</span></div>
+      <div class="sd-sum-item"><span class="sd-sum-label">{{ t('Celdas cambiadas') }}</span><span class="sd-sum-value sd-mono" id="sd-changed">—</span></div>
     </div>
 
     <div class="sd-cols-wrap" id="sd-cols-wrap"></div>
 
-    <div class="sd-sample-title" id="sd-sample-title">Celdas cambiadas</div>
-    <div class="sd-sample" id="sd-sample" role="table" aria-label="Muestra de celdas cambiadas">
+    <div class="sd-sample-title" id="sd-sample-title">{{ t('Celdas cambiadas') }}</div>
+    <div class="sd-sample" id="sd-sample" role="table" aria-label="{{ t('Muestra de celdas cambiadas') }}">
       <div class="sd-sample-head" role="row">
-        <span role="columnheader">Fila</span>
-        <span role="columnheader">Columna</span>
-        <span role="columnheader">Antes</span>
-        <span role="columnheader">Después</span>
+        <span role="columnheader">{{ t('Fila') }}</span>
+        <span role="columnheader">{{ t('Columna') }}</span>
+        <span role="columnheader">{{ t('Antes') }}</span>
+        <span role="columnheader">{{ t('Después') }}</span>
       </div>
       <div id="sd-sample-body"></div>
     </div>
 
     <div class="modal-footer">
       <span class="sd-status" id="sd-status"></span>
-      <button class="btn btn-secondary" onclick="closeStepDiff()">Cerrar</button>
+      <button class="btn btn-secondary" onclick="closeStepDiff()">{{ t('Cerrar') }}</button>
     </div>
   </div>
 </div>
@@ -706,24 +715,24 @@
   <div class="modal cr-modal" style="width: 600px;" role="dialog" aria-modal="true" aria-labelledby="cr-title">
     <h2 id="cr-title">
       <svg class="icon-svg" viewBox="0 0 24 24"><path d="M4 22h14a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v4"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="m3 15 2 2 4-4"/></svg>
-      <span>Receta propuesta desde CSV</span>
+      <span>{{ t('Receta propuesta desde CSV') }}</span>
     </h2>
 
     <div class="cr-meta">
       <span class="cr-file" id="cr-file">data.csv</span>
-      <span class="cr-steps-count" id="cr-steps-count">— pasos propuestos</span>
+      <span class="cr-steps-count" id="cr-steps-count">{{ t('— pasos propuestos') }}</span>
     </div>
 
-    <div class="cr-steps" id="cr-steps" role="list" aria-label="Pasos propuestos"></div>
+    <div class="cr-steps" id="cr-steps" role="list" aria-label="{{ t('Pasos propuestos') }}"></div>
 
     <div class="cr-warnings" id="cr-warnings" role="note"></div>
 
     <div class="modal-footer">
       <span class="cr-status" id="cr-status"></span>
-      <button class="btn btn-secondary" onclick="closeCsvRecipe()">Cancelar</button>
+      <button class="btn btn-secondary" onclick="closeCsvRecipe()">{{ t('Cancelar') }}</button>
       <button class="btn btn-primary" id="cr-apply" onclick="applyCsvRecipe()">
         <svg class="icon-svg" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></svg>
-        <span>Aplicar receta</span>
+        <span>{{ t('Aplicar receta') }}</span>
       </button>
     </div>
   </div>
@@ -734,40 +743,40 @@
   <div class="modal rl-modal" style="width: 680px;" role="dialog" aria-modal="true" aria-labelledby="rl-title">
     <h2 id="rl-title">
       <svg class="icon-svg" viewBox="0 0 24 24"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
-      <span>Biblioteca de recetas</span>
+      <span>{{ t('Biblioteca de recetas') }}</span>
     </h2>
-    <p class="rl-sub">Recetas guardadas solo en este equipo. Recientes mezcla tus recetas guardadas y las plantillas que hayas usado. En las guardadas, <strong>Editar</strong> cambia nombre y descripción y puede copiar los pasos del pipeline actual.</p>
+    <p class="rl-sub">{{ t('Recetas guardadas solo en este equipo. Recientes mezcla tus recetas guardadas y las plantillas que hayas usado. En las guardadas, <strong>Editar</strong> cambia nombre y descripción y puede copiar los pasos del pipeline actual.')|safe }}</p>
 
     <div class="rl-save">
-      <div class="rl-save-title">Guardar receta actual del pipeline</div>
-      <label for="rl-name">Nombre</label>
-      <input type="text" id="rl-name" maxlength="80" placeholder="Limpieza de ventas" autocomplete="off">
-      <label for="rl-desc">Descripción (opcional)</label>
-      <input type="text" id="rl-desc" maxlength="300" placeholder="Qué limpia y para qué sirve" autocomplete="off">
+      <div class="rl-save-title">{{ t('Guardar receta actual del pipeline') }}</div>
+      <label for="rl-name">{{ t('Nombre') }}</label>
+      <input type="text" id="rl-name" maxlength="80" placeholder="{{ t('Limpieza de ventas') }}" autocomplete="off">
+      <label for="rl-desc">{{ t('Descripción (opcional)') }}</label>
+      <input type="text" id="rl-desc" maxlength="300" placeholder="{{ t('Qué limpia y para qué sirve') }}" autocomplete="off">
       <div class="rl-save-row">
         <span class="rl-hint" id="rl-save-hint"></span>
-        <button type="button" class="btn btn-primary" id="rl-save" onclick="rlSaveCurrent()">Guardar receta actual</button>
+        <button type="button" class="btn btn-primary" id="rl-save" onclick="rlSaveCurrent()">{{ t('Guardar receta actual') }}</button>
       </div>
     </div>
 
     <div class="rl-scroll">
       <section class="rl-section" aria-labelledby="rl-recent-title">
-        <h3 id="rl-recent-title">Recientes</h3>
+        <h3 id="rl-recent-title">{{ t('Recientes') }}</h3>
         <ul class="rl-list" id="rl-recent"></ul>
       </section>
       <section class="rl-section" aria-labelledby="rl-saved-title">
-        <h3 id="rl-saved-title">Guardadas</h3>
+        <h3 id="rl-saved-title">{{ t('Guardadas') }}</h3>
         <ul class="rl-list" id="rl-saved"></ul>
       </section>
       <section class="rl-section" aria-labelledby="rl-templates-title">
-        <h3 id="rl-templates-title">Plantillas de limpieza</h3>
+        <h3 id="rl-templates-title">{{ t('Plantillas de limpieza') }}</h3>
         <ul class="rl-list" id="rl-templates"></ul>
       </section>
     </div>
 
     <div class="modal-footer">
       <span class="rl-status" id="rl-status" role="status" aria-live="polite"></span>
-      <button class="btn btn-secondary" onclick="closeRecipeLibrary()">Cerrar</button>
+      <button class="btn btn-secondary" onclick="closeRecipeLibrary()">{{ t('Cerrar') }}</button>
     </div>
   </div>
 </div>
@@ -777,25 +786,25 @@
   <div class="modal cn-modal" style="width: 560px;" role="dialog" aria-modal="true" aria-labelledby="cn-title">
     <h2 id="cn-title">
       <svg class="icon-svg" viewBox="0 0 24 24"><path d="M12 2v20"/><path d="M5 8h14"/><path d="M5 16h14"/><ellipse cx="12" cy="8" rx="7" ry="3"/><ellipse cx="12" cy="16" rx="7" ry="3"/></svg>
-      <span id="cn-name">Conector</span>
+      <span id="cn-name">{{ t('Conector') }}</span>
       <span class="cn-demo-badge" id="cn-badge">DEMO</span>
     </h2>
 
     <div class="cn-warn" id="cn-warn" role="note">
-      Conector de demostración: la simulación no contacta con ningún servicio y tus datos nunca salen de tu equipo.
+      {{ t('Conector de demostración: la simulación no contacta con ningún servicio y tus datos nunca salen de tu equipo.') }}
     </div>
 
     <div class="cn-form" id="cn-form"></div>
 
-    <div class="cn-console" id="cn-console" role="log" aria-live="polite" tabindex="0" aria-label="Consola de la simulación de envío"></div>
+    <div class="cn-console" id="cn-console" role="log" aria-live="polite" tabindex="0" aria-label="{{ t('Consola de la simulación de envío') }}"></div>
 
     <div class="modal-footer">
-      <span class="cn-status" id="cn-status">Modo demo — nada sale de tu equipo</span>
-      <button class="btn btn-secondary" onclick="closeConnector()">Cerrar</button>
-      <button class="btn btn-secondary" id="cn-test" onclick="testConnector()" hidden>Probar conexión</button>
+      <span class="cn-status" id="cn-status">{{ t('Modo demo — nada sale de tu equipo') }}</span>
+      <button class="btn btn-secondary" onclick="closeConnector()">{{ t('Cerrar') }}</button>
+      <button class="btn btn-secondary" id="cn-test" onclick="testConnector()" hidden>{{ t('Probar conexión') }}</button>
       <button class="btn btn-primary" id="cn-send" onclick="sendConnector()">
         <svg class="icon-svg" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
-        <span>Simular envío</span>
+        <span>{{ t('Simular envío') }}</span>
       </button>
     </div>
   </div>
@@ -806,17 +815,17 @@
   <div class="modal qg-modal" style="width: 560px;" role="dialog" aria-modal="true" aria-labelledby="qg-title">
     <h2 id="qg-title">
       <svg class="icon-svg" viewBox="0 0 24 24"><path d="M12 2 2 7l10 5 10-5Z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/><path d="M12 22V12"/></svg>
-      <span>Compuerta de calidad</span>
+      <span>{{ t('Compuerta de calidad') }}</span>
     </h2>
 
     <div class="qg-body" id="qg-body" role="alert" aria-live="assertive"></div>
 
     <div class="modal-footer">
-      <span class="cn-status" id="qg-status">Salida bloqueada por calidad</span>
-      <button class="btn btn-secondary" onclick="closeQualityGate()">Cancelar</button>
+      <span class="cn-status" id="qg-status">{{ t('Salida bloqueada por calidad') }}</span>
+      <button class="btn btn-secondary" onclick="closeQualityGate()">{{ t('Cancelar') }}</button>
       <button class="btn btn-primary" id="qg-continue" onclick="qualityGateContinue()">
         <svg class="icon-svg" viewBox="0 0 24 24"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
-        <span>Continuar de todos modos</span>
+        <span>{{ t('Continuar de todos modos') }}</span>
       </button>
     </div>
   </div>
@@ -827,56 +836,56 @@
   <div class="modal sv-modal" style="width: 560px;" role="dialog" aria-modal="true" aria-labelledby="sv-title">
     <h2 id="sv-title">
       <svg class="icon-svg" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
-      <span>Validación de esquema</span>
+      <span>{{ t('Validación de esquema') }}</span>
     </h2>
 
-    <ul class="sv-list" id="sv-list" aria-label="Reglas de validación activas"></ul>
+    <ul class="sv-list" id="sv-list" aria-label="{{ t('Reglas de validación activas') }}"></ul>
 
     <div class="sv-form">
       <div class="sv-form-row">
-        <label for="sv-col">Columna:</label>
-        <select id="sv-col" aria-label="Columna de la regla"></select>
-        <label for="sv-rule">Regla:</label>
-        <select id="sv-rule" aria-label="Tipo de regla">
-          <option value="not_null">no-nulo — sin celdas vacías</option>
-          <option value="unique">único — sin repetidos</option>
-          <option value="regex">regex — casan el patrón</option>
-          <option value="range">rango — entre mínimo y máximo</option>
+        <label for="sv-col">{{ t('Columna:') }}</label>
+        <select id="sv-col" aria-label="{{ t('Columna de la regla') }}"></select>
+        <label for="sv-rule">{{ t('Regla:') }}</label>
+        <select id="sv-rule" aria-label="{{ t('Tipo de regla') }}">
+          <option value="not_null">{{ t('no-nulo — sin celdas vacías') }}</option>
+          <option value="unique">{{ t('único — sin repetidos') }}</option>
+          <option value="regex">{{ t('regex — casan el patrón') }}</option>
+          <option value="range">{{ t('rango — entre mínimo y máximo') }}</option>
         </select>
       </div>
       <div class="sv-form-row" id="sv-regex-wrap" style="display:none">
-        <label for="sv-pattern">Patrón (casar la celda completa):</label>
+        <label for="sv-pattern">{{ t('Patrón (casar la celda completa):') }}</label>
         <input type="text" id="sv-pattern" spellcheck="false" placeholder="^[A-Z]{2}\\d{4}$">
       </div>
       <div class="sv-form-row" id="sv-range-wrap" style="display:none">
-        <label for="sv-min">Mínimo:</label>
-        <input type="number" id="sv-min" step="any" aria-label="Mínimo del rango (opcional)" placeholder="−∞">
-        <label for="sv-max">Máximo:</label>
-        <input type="number" id="sv-max" step="any" aria-label="Máximo del rango (opcional)" placeholder="∞">
+        <label for="sv-min">{{ t('Mínimo:') }}</label>
+        <input type="number" id="sv-min" step="any" aria-label="{{ t('Mínimo del rango (opcional)') }}" placeholder="−∞">
+        <label for="sv-max">{{ t('Máximo:') }}</label>
+        <input type="number" id="sv-max" step="any" aria-label="{{ t('Máximo del rango (opcional)') }}" placeholder="∞">
       </div>
       <button type="button" class="btn btn-secondary sv-add" onclick="addSchemaRule()">
         <svg class="icon-svg" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
-        <span>Añadir regla</span>
+        <span>{{ t('Añadir regla') }}</span>
       </button>
     </div>
 
     <div class="sv-results" id="sv-results" role="status" aria-live="polite"></div>
 
     <div class="modal-footer">
-      <button class="btn btn-secondary" onclick="clearSchemaRules()">Limpiar todo</button>
-      <button class="btn btn-secondary" onclick="closeSchemaRules()">Cerrar</button>
+      <button class="btn btn-secondary" onclick="clearSchemaRules()">{{ t('Limpiar todo') }}</button>
+      <button class="btn btn-secondary" onclick="closeSchemaRules()">{{ t('Cerrar') }}</button>
       <button class="btn btn-primary" onclick="applySchemaRules()">
         <svg class="icon-svg" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
-        <span>Aplicar reglas</span>
+        <span>{{ t('Aplicar reglas') }}</span>
       </button>
     </div>
   </div>
 </div>
 
 <div class="loading-overlay" id="loading"><div class="spinner"></div></div>
-<div id="col-menu-dropdown" class="col-dropdown-menu" role="dialog" aria-label="Transformaciones de columna" style="display:none"></div>
-<div id="theme-menu" class="theme-menu" role="menu" aria-label="Selector de tema" hidden></div>
-<div id="toast-container" role="region" aria-label="Notificaciones"></div>
+<div id="col-menu-dropdown" class="col-dropdown-menu" role="dialog" aria-label="{{ t('Transformaciones de columna') }}" style="display:none"></div>
+<div id="theme-menu" class="theme-menu" role="menu" aria-label="{{ t('Selector de tema') }}" hidden></div>
+<div id="toast-container" role="region" aria-label="{{ t('Notificaciones') }}"></div>
 
 <!-- ══ SCRIPT ══════════════════════════════════════════════════════════════ -->
 <!-- JS modular (P0: extraído del bloque <script> inline; orden: app → state → grid → api → modals; app.js define icon() usado en tiempo de carga por modalDefs) -->
@@ -897,6 +906,8 @@ window.CATFLIP_TOKEN = {{ token|tojson }};
 })();
 </script>
 <script>window.CATFLIP_FORMATS = {{ fmt.read_js()|tojson }};</script>
+<script>window.CATFLIP_LANG = {{ lang|tojson }}; window.CATFLIP_I18N = {{ catalog|tojson }};</script>
+<script src="{{ url_for('static', filename='js/i18n.js') }}"></script>
 <script src="{{ url_for('static', filename='js/app.js') }}"></script>
 <script src="{{ url_for('static', filename='js/state.js') }}"></script>
 <script src="{{ url_for('static', filename='js/grid.js') }}"></script>

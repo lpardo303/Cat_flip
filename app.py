@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, jsonify, send_file, Response, has_request_context
+from flask import Flask, render_template, request, jsonify, send_file, Response, make_response, has_request_context
 import pandas as pd
 import csv
 import datetime
@@ -18,6 +18,9 @@ from urllib.parse import urlsplit
 # Formatos de entrada: única fuente de verdad (la usan también cli.py y la
 # plantilla, que recibe este módulo como contexto Jinja).
 import formats
+
+# i18n mínimo: español fuente, catálogo inglés en static/i18n/en.json.
+import i18n
 
 # Temas visuales (Aurora y Solar), libres para todos: /themes y
 # /themes/<id>.css, sin licencia ni gating
@@ -123,6 +126,38 @@ def _origin_permitido(origin, host_header):
         return False
     # Mismo puerto que el Host de la petición (si viene).
     return parts.netloc.lower() == (host_header or "").strip().lower()
+
+
+@app.before_request
+def _idioma_peticion():
+    """Fija el idioma de la petición (?lang= → cookie → Accept-Language → es)."""
+    i18n.set_lang(i18n.lang_from_request(request))
+
+
+@app.teardown_request
+def _limpiar_idioma(_exc):
+    i18n.reset_lang()
+
+
+@app.after_request
+def _traducir_mensajes_backend(response):
+    """Traduce al inglés los mensajes visibles de las respuestas JSON."""
+    if i18n.current_lang() != "en" or not response.is_json:
+        return response
+    payload = response.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return response
+    changed = False
+    for key in ("error", "message", "update_hint"):
+        value = payload.get(key)
+        if isinstance(value, str):
+            translated = i18n.translate_message(value)
+            if translated != value:
+                payload[key] = translated
+                changed = True
+    if changed:
+        response.set_data(json.dumps(payload, ensure_ascii=False))
+    return response
 
 
 @app.before_request
@@ -275,7 +310,26 @@ def df_to_json(df, max_rows=5000):
 def index():
     # `fmt` → la plantilla deriva de ahí los `accept=` y los textos de formato:
     # ninguna extensión se escribe a mano en HTML ni en JS.
-    return render_template("index.html", fmt=formats, token=APP_TOKEN)
+    lang = i18n.current_lang()
+    resp = make_response(render_template(
+        "index.html",
+        fmt=formats,
+        token=APP_TOKEN,
+        lang=lang,
+        catalog=i18n.catalog_for(lang),
+        t=i18n.tr,
+    ))
+    # `?lang=en|es` fija la cookie para que las siguientes peticiones (API,
+    # recarga sin query) usen el mismo idioma que la plantilla.
+    if i18n.query_lang_is_valid(request):
+        resp.set_cookie(
+            i18n.COOKIE_NAME,
+            lang,
+            max_age=i18n.COOKIE_MAX_AGE,
+            path="/",
+            samesite="Lax",
+        )
+    return resp
 
 # Separadores candidatos de CSV. El orden es el desempate de la regla de
 # consistencia ("," gana a ";" — conserva el comportamiento histórico).

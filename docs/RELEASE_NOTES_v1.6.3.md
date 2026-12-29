@@ -1,14 +1,20 @@
 <!-- Notas de la release v1.6.3. Preparadas para pegar en el cuerpo de la
      release de GitHub (en inglés). No publicadas. -->
 
-# Cat_flip v1.6.3 — 2026-12-28
+# Cat_flip v1.6.3 — 2026-12-29
 
-This release adds a local Dashboard tab, a quality gate for exports and
-destinations, a local recipe library, read-only input connectors, automatic
-updates, a local MCP server, and a public README in English and Spanish.
+This release adds an English interface, a local Dashboard tab, a quality gate
+for exports and destinations, a local recipe library, read-only input
+connectors, automatic updates, a local MCP server, and a public README in
+English and Spanish.
 
 ## Highlights
 
+* **English and Spanish interface:** the language selector in the header
+  switches the whole UI, dialogs, and backend JSON messages between Spanish
+  and English (`?lang=en` or `?lang=es`; browser language otherwise; Spanish
+  is the fallback). The catalog has 1,077 keys. Generated code comments,
+  internal template names, and operation identifiers stay unchanged.
 * **Dashboard tab (prototype):** pivot, filter, and chart the current dataset
   with bundled Perspective (local WASM, no CDN). It refreshes after each
   operation, undo/redo, and recipe, keeps the view configuration when the

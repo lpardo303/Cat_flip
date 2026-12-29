@@ -6,10 +6,10 @@ Respuestas a objeciones: [objections.md](objections.md).
 
 ## Antes que nada: bloqueos conocidos
 
-- [ ] **Versión de lanzamiento:** la última release pública es `v1.6.2`, pero
-      `main` ya incluye el Dashboard, los ajustes de privacidad y la portada
-      nueva. Decidir si se lanza con `v1.6.2` o se corta `v1.6.3` (versión en
-      `package.json`, `CHANGELOG` cerrado, build, firma y release).
+- [ ] **Versión de lanzamiento:** corte `v1.6.3` preparado (`package.json`,
+      `CHANGELOG.md`, notas de release y enlaces de `README.md`/`README.es.md`
+      alineados). La última release pública sigue siendo `v1.6.2`. Falta crear
+      el tag `v1.6.3`, construir, firmar, verificar y publicar la release.
 - [ ] **Probar Flatpak** en un entorno limpio: instalar el bundle, abrir y
       aplicar una operación.
 - [ ] **Probar el `.exe` de Windows** en una máquina o VM limpia: doble clic,

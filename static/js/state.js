@@ -13,7 +13,7 @@ function updateColVisBadge() {
   if (hiddenCount > 0) {
     badge.textContent = hiddenCount;
     badge.classList.add('visible');
-    badge.title = `${hiddenCount} columna(s) oculta(s)`;
+    badge.title = hiddenCount === 1 ? t('1 columna oculta') : t('{n} columnas ocultas', { n: hiddenCount });
   } else {
     badge.textContent = '';
     badge.classList.remove('visible');
@@ -22,7 +22,7 @@ function updateColVisBadge() {
 
 function openColVisModal() {
   if (!currentColumns.length) {
-    toast('Carga un archivo para gestionar la visibilidad de columnas', 'info');
+    toast(t('Carga un archivo para gestionar la visibilidad de columnas'), 'info');
     return;
   }
   const list = document.getElementById('colvis-list');
@@ -56,7 +56,7 @@ function applyColVis() {
   closeColVisModal();
   updateColVisBadge();
   if (currentRawData) renderTable(currentRawData);
-  toast('Visibilidad de columnas actualizada');
+  toast(t('Visibilidad de columnas actualizada'));
 }
 
 // ── Receta (.catrecipe / .catflip.json) ──────────────────────────────
@@ -73,19 +73,19 @@ async function saveRecipe() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ filename: 'receta_catflip' })
     });
-    if (!res.ok) { const err = await res.json(); toast(err.error || 'Error al guardar la receta', 'error'); return; }
+    if (!res.ok) { const err = await res.json(); toast(err.error || t('Error al guardar la receta'), 'error'); return; }
     const blob = await res.blob();
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url; a.download = 'receta_catflip.catrecipe'; a.click();
     URL.revokeObjectURL(url);
-    toast('Receta guardada: receta_catflip.catrecipe', 'info');
-  } catch (e) { toast('Error al guardar la receta', 'error'); }
+    toast(t('Receta guardada: {name}', { name: 'receta_catflip.catrecipe' }), 'info');
+  } catch (e) { toast(t('Error al guardar la receta'), 'error'); }
 }
 
 function openRecipePicker() {
   if (!currentColumns.length) {
-    toast('Carga un archivo antes de aplicar una receta', 'info');
+    toast(t('Carga un archivo antes de aplicar una receta'), 'info');
     return;
   }
   const input = document.getElementById('recipe-file');
@@ -104,7 +104,7 @@ function loadRecipeFile(input) {
 // y solo «Aplicar» los ejecuta (vía ExecutePipelineModal, con dry-run).
 function openCsvRecipePicker() {
   if (!currentColumns.length) {
-    toast('Carga un archivo antes de generar una receta desde CSV', 'info');
+    toast(t('Carga un archivo antes de generar una receta desde CSV'), 'info');
     return;
   }
   const input = document.getElementById('csv-recipe-file');
@@ -118,7 +118,7 @@ async function loadRecipeFromFile(file) {
   try {
     recipe = JSON.parse(await file.text());
   } catch (e) {
-    toast('El archivo no es un JSON válido', 'error');
+    toast(t('El archivo no es un JSON válido'), 'error');
     return;
   }
   // F3.5: no se aplica en silencio — el modal muestra la ejecución paso
@@ -148,7 +148,7 @@ let redoSteps = [];
 // (modals.js) y la consume buildRowHtml (grid.js) para pintar .cell-viol.
 let currentViolations = new Map();
 // Mismos `rule` que SCHEMA_RULE_KINDS del backend, en etiqueta española
-const SV_RULE_LABELS = { not_null: 'no-nulo', unique: 'único', regex: 'regex', range: 'rango' };
+const SV_RULE_LABELS = { not_null: t('no-nulo'), unique: t('único'), regex: 'regex', range: t('rango') };
 
 // Sincroniza los botones Deshacer/Rehacer con los flags del backend
 // (can_undo/can_redo). Sin flags conocidos, deja el estado actual.
@@ -235,11 +235,11 @@ function renderPipeline() {
     const detailSafe = escapeHtml(detail);
     const ms = benchData[i] !== undefined ? benchData[i].ms : null;
     const msChip = (ms !== null)
-      ? `<span class="step-ms${i === benchSlow ? ' step-ms-slow' : ''}" title="Tiempo del paso: ${ms} ms">${ms} ms</span>`
+      ? `<span class="step-ms${i === benchSlow ? ' step-ms-slow' : ''}" title="${escapeHtml(t('Tiempo del paso: {ms} ms', { ms }))}">${ms} ms</span>`
       : '';
     card.innerHTML = `<div class="step-num">${i+1}</div><div class="step-info"><div class="step-name">${escapeHtml(s.op.replace(/_/g,' '))}</div><div class="step-detail" title="${detailSafe}">${detailSafe}</div></div>`
       + msChip
-      + `<button type="button" class="step-diff-btn" onclick="openStepDiff(${i})" aria-label="Ver qué cambió el paso ${i+1}" title="¿Qué cambió este paso?">${icon('git-compare')}</button>`;
+      + `<button type="button" class="step-diff-btn" onclick="openStepDiff(${i})" aria-label="${escapeHtml(t('Ver qué cambió el paso {n}', { n: i + 1 }))}" title="${escapeHtml(t('¿Qué cambió este paso?'))}">${icon('git-compare')}</button>`;
     list.appendChild(card);
   });
 }
@@ -291,10 +291,10 @@ function updateBench() {
   if (benchSlow >= 0) {
     const slow = benchData[benchSlow];
     const pct = Math.round(share(benchSlow) * 100);
-    legend.textContent = 'Benchmark: ' + benchData.length + ' paso(s) · ' + benchTotal
-      + ' ms — más lento: ' + slow.op.replace(/_/g, ' ')
-      + ' (' + slow.ms + ' ms, ' + pct + '%)';
+    legend.textContent = t('Benchmark: {n} paso(s) · {total} ms — más lento: {slow} ({ms} ms, {pct}%)', {
+      n: benchData.length, total: benchTotal, slow: slow.op.replace(/_/g, ' '), ms: slow.ms, pct,
+    });
   } else {
-    legend.textContent = 'Benchmark: ' + benchData.length + ' paso(s) · ' + benchTotal + ' ms';
+    legend.textContent = t('Benchmark: {n} paso(s) · {total} ms', { n: benchData.length, total: benchTotal });
   }
 }

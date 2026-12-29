@@ -30,7 +30,7 @@ What is inside:
 - Flask + pandas back end, vanilla JS front end. No telemetry, no account.
 
 Packages are built and tested in CI for AppImage, Flatpak, and a Windows
-`.exe`. The v1.6.2 release includes signatures, checksums, a signed manifest,
+`.exe`. The v1.6.3 release includes signatures, checksums, a signed manifest,
 and build attestations.
 
 Download: https://github.com/lpardo303/Cat_flip/releases/latest

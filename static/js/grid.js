@@ -75,13 +75,13 @@ function colMenuFilterValueItem(col) {
   const valor = selectedCellValue(col);
   if (valor === null) {
     return `
-      <div class="col-menu-item disabled" aria-disabled="true" title="Haz clic en una celda de esta columna primero">
-        ${icon('filter')}<span>Filtrar por este valor</span>
+      <div class="col-menu-item disabled" aria-disabled="true" title="${escapeHtml(t('Haz clic en una celda de esta columna primero'))}">
+        ${icon('filter')}<span>${escapeHtml(t('Filtrar por este valor'))}</span>
       </div>`;
   }
   return `
-    <div class="col-menu-item" onclick="handleColMenuAction('filter_value')" title="Filtrar por «${escapeHtml(valor)}»">
-      ${icon('filter')}<span>Filtrar por este valor</span>
+    <div class="col-menu-item" onclick="handleColMenuAction('filter_value')" title="${escapeHtml(t('Filtrar por «{value}»', { value: valor }))}">
+      ${icon('filter')}<span>${escapeHtml(t('Filtrar por este valor'))}</span>
     </div>`;
 }
 
@@ -92,12 +92,12 @@ function buildColMenuHtml(col, dtype) {
       <span title="${escapeHtml(col)}">${escapeHtml(col)}</span>
       <span class="type-badge ${dtype}">${dtype}</span>
     </div>
-    <div class="col-menu-group-title">Ordenar y filtrar</div>
+    <div class="col-menu-group-title">${escapeHtml(t('Ordenar y filtrar'))}</div>
     <div class="col-menu-item" onclick="handleColMenuAction('sort')">
-      ${icon('arrow-down-wide-narrow')}<span>Ordenar</span>
+      ${icon('arrow-down-wide-narrow')}<span>${escapeHtml(t('Ordenar'))}</span>
     </div>
     <div class="col-menu-item" onclick="handleColMenuAction('filter')">
-      ${icon('filter')}<span>Filtrar filas</span>
+      ${icon('filter')}<span>${escapeHtml(t('Filtrar filas'))}</span>
     </div>
     ${colMenuFilterValueItem(col)}
   `;
@@ -105,71 +105,71 @@ function buildColMenuHtml(col, dtype) {
   if (isText) {
     html += `
       <div class="col-menu-divider"></div>
-      <div class="col-menu-group-title">Texto y formato</div>
+      <div class="col-menu-group-title">${escapeHtml(t('Texto y formato'))}</div>
       <div class="col-menu-item" onclick="handleColMenuAction('change_case')">
-        ${icon('case-sensitive')}<span>Mayúsculas / Minúsculas</span>
+        ${icon('case-sensitive')}<span>${escapeHtml(t('Mayúsculas / Minúsculas'))}</span>
       </div>
       <div class="col-menu-item" onclick="handleColMenuAction('trim')">
-        ${icon('eraser')}<span>Eliminar espacios (Trim)</span>
+        ${icon('eraser')}<span>${escapeHtml(t('Eliminar espacios (Trim)'))}</span>
       </div>
       <div class="col-menu-item" onclick="handleColMenuAction('clean_newlines')">
-        <span style="font-family:var(--font-mono);font-size:0.75rem;width:14px;display:inline-block;text-align:center">↵</span><span>Limpiar saltos de línea</span>
+        <span style="font-family:var(--font-mono);font-size:0.75rem;width:14px;display:inline-block;text-align:center">↵</span><span>${escapeHtml(t('Limpiar saltos de línea'))}</span>
       </div>
       <div class="col-menu-item" onclick="handleColMenuAction('replace')">
-        ${icon('refresh-cw')}<span>Reemplazar valores</span>
+        ${icon('refresh-cw')}<span>${escapeHtml(t('Reemplazar valores'))}</span>
       </div>
       <div class="col-menu-item" onclick="handleColMenuAction('regex_mask')">
-        ${icon('eye-off')}<span>Enmascarar / extraer PII</span>
+        ${icon('eye-off')}<span>${escapeHtml(t('Enmascarar / extraer PII'))}</span>
       </div>
       <div class="col-menu-item" onclick="handleColMenuAction('concatenar_columnas')">
-        ${icon('text')}<span>Concatenar columnas</span>
+        ${icon('text')}<span>${escapeHtml(t('Concatenar columnas'))}</span>
       </div>
       <div class="col-menu-item" onclick="handleColMenuAction('split_column')">
-        ${icon('scissors')}<span>Separar en columnas</span>
+        ${icon('scissors')}<span>${escapeHtml(t('Separar en columnas'))}</span>
       </div>
       <div class="col-menu-item" onclick="handleColMenuAction('split_to_rows')">
-        ${icon('arrow-down-to-line')}<span>Separar por filas</span>
+        ${icon('arrow-down-to-line')}<span>${escapeHtml(t('Separar por filas'))}</span>
       </div>
     `;
   } else {
     html += `
       <div class="col-menu-divider"></div>
-      <div class="col-menu-group-title">Transformación</div>
+      <div class="col-menu-group-title">${escapeHtml(t('Transformación'))}</div>
       <div class="col-menu-item" onclick="handleColMenuAction('replace')">
-        ${icon('refresh-cw')}<span>Reemplazar valores</span>
+        ${icon('refresh-cw')}<span>${escapeHtml(t('Reemplazar valores'))}</span>
       </div>
       <div class="col-menu-item" onclick="handleColMenuAction('detectar_outliers')">
-        ${icon('activity')}<span>Detectar outliers</span>
+        ${icon('activity')}<span>${escapeHtml(t('Detectar outliers'))}</span>
       </div>
     `;
   }
 
   html += `
     <div class="col-menu-divider"></div>
-    <div class="col-menu-group-title">Calidad y limpieza</div>
+    <div class="col-menu-group-title">${escapeHtml(t('Calidad y limpieza'))}</div>
     <div class="col-menu-item" onclick="handleColMenuAction('drop_nulls')">
-      ${icon('sparkles')}<span>Eliminar filas con nulos</span>
+      ${icon('sparkles')}<span>${escapeHtml(t('Eliminar filas con nulos'))}</span>
     </div>
     <div class="col-menu-item" onclick="handleColMenuAction('drop_duplicates')">
-      ${icon('trash-2')}<span>Eliminar duplicados</span>
+      ${icon('trash-2')}<span>${escapeHtml(t('Eliminar duplicados'))}</span>
     </div>
     <div class="col-menu-divider"></div>
-    <div class="col-menu-group-title">Esquema</div>
+    <div class="col-menu-group-title">${escapeHtml(t('Esquema'))}</div>
     <div class="col-menu-item" onclick="handleColMenuAction('change_type')">
-      ${icon('tag')}<span>Cambiar tipo de dato</span>
+      ${icon('tag')}<span>${escapeHtml(t('Cambiar tipo de dato'))}</span>
     </div>
     <div class="col-menu-item" onclick="handleColMenuAction('rename_column')">
-      ${icon('pencil')}<span>Renombrar columna</span>
+      ${icon('pencil')}<span>${escapeHtml(t('Renombrar columna'))}</span>
     </div>
     <div class="col-menu-item" onclick="handleColMenuAction('reorder_columns')">
-      ${icon('list-ordered')}<span>Reordenar columnas</span>
+      ${icon('list-ordered')}<span>${escapeHtml(t('Reordenar columnas'))}</span>
     </div>
     <div class="col-menu-item" onclick="handleColMenuAction('hide_column')">
-      ${icon('x')}<span>Ocultar columna</span>
+      ${icon('x')}<span>${escapeHtml(t('Ocultar columna'))}</span>
     </div>
     <div class="col-menu-divider"></div>
     <div class="col-menu-item danger" onclick="handleColMenuAction('drop_column')">
-      ${icon('trash-2')}<span>Eliminar columna</span>
+      ${icon('trash-2')}<span>${escapeHtml(t('Eliminar columna'))}</span>
     </div>
   `;
 
@@ -189,7 +189,7 @@ function openColMenu(event, col) {
   activeColMenuCol = col;
   const dtype = currentDtypes[col] || 'STR';
   dropdown.innerHTML = buildColMenuHtml(col, dtype);
-  dropdown.setAttribute('aria-label', 'Transformaciones para ' + col);
+  dropdown.setAttribute('aria-label', t('Transformaciones para {col}', { col }));
   dropdown.style.display = 'block';
 
   const btn = event.currentTarget;
@@ -223,13 +223,13 @@ function handleColMenuAction(action) {
   if (action === 'filter_value') {
     // Sin valor no se inventa filtro: la celda nula o de otra columna no sirve.
     if (valorCelda === null) {
-      toast('Selecciona una celda de esa columna para filtrar por su valor', 'info');
+      toast(t('Selecciona una celda de esa columna para filtrar por su valor'), 'info');
       return;
     }
     const input = document.getElementById('ribbon-search');
     if (input) input.value = valorCelda;
     onSearchInput(valorCelda);
-    toast('Filtrando por «' + valorCelda + '»');
+    toast(t('Filtrando por «{value}»', { value: valorCelda }));
     return;
   }
 
@@ -238,7 +238,7 @@ function handleColMenuAction(action) {
     localStorage.setItem('catflip-hidden-cols', JSON.stringify([...hiddenColumns]));
     updateColVisBadge();
     if (currentRawData) renderTable(currentRawData);
-    toast(`Columna "${targetCol}" oculta`);
+    toast(t('Columna "{col}" oculta', { col: targetCol }));
     return;
   }
 
@@ -329,13 +329,13 @@ function gridThCellHtml(col, g) {
   const isPerfect = nullCount === 0;
   const barColor = quality >= 0.9 ? 'var(--green)' : quality >= 0.6 ? 'var(--yellow)' : 'var(--red)';
   const tooltip = isPerfect
-    ? `${col} — Sin nulos (100% válido)`
-    : `${col} — ${nullCount} nulo${nullCount>1?'s':''} (${pct}% válido)`;
+    ? t('{col} — Sin nulos (100% válido)', { col })
+    : t('{col} — {n} nulo(s) ({pct}% válido)', { col, n: nullCount, pct });
   return `<th title="${tooltip}">
       <div class="th-content">
         <span class="th-name" title="${escapeHtml(col)}">${escapeHtml(col)}</span>
-        <span class="type-badge ${dtype}" data-col="${escapeHtml(col)}" onclick="event.stopPropagation();openModalForCol('change_type',this.dataset.col)" title="Tipo: ${dtype} — clic para cambiar">${dtype}</span>
-        <button type="button" class="th-menu-btn" data-col="${escapeHtml(col)}" onclick="openColMenu(event,this.dataset.col)" title="Transformaciones para ${escapeHtml(col)}">
+        <span class="type-badge ${dtype}" data-col="${escapeHtml(col)}" onclick="event.stopPropagation();openModalForCol('change_type',this.dataset.col)" title="${escapeHtml(t('Tipo: {dtype} — clic para cambiar', { dtype }))}">${dtype}</span>
+        <button type="button" class="th-menu-btn" data-col="${escapeHtml(col)}" onclick="openColMenu(event,this.dataset.col)" title="${escapeHtml(t('Transformaciones para {col}', { col }))}">
           ${icon('more-vertical')}
         </button>
       </div>
@@ -362,7 +362,7 @@ function makeRowBuilder(g) {
       // Validación de esquema: ¿incumple alguna regla? (clave = posición
       // de fila + nombre de columna; las etiquetas del índice no pintan)
       const violRule = currentViolations.get(item.i + '\u0000' + currentColumns[idx]);
-      const violTitle = violRule ? ' — incumple: ' + SV_RULE_LABELS[violRule] : '';
+      const violTitle = violRule ? t(' — incumple: {rule}', { rule: SV_RULE_LABELS[violRule] }) : '';
       // Bug 4: el backend envía JSON null para nulos reales de pandas (NaN)
       const colName = currentColumns[idx];
       const selCls = (selectedGridCell && selectedGridCell.row === item.i
@@ -371,7 +371,7 @@ function makeRowBuilder(g) {
         + ` onclick="selectGridCell(this,${item.i},'${escapeColArg(colName)}')"`;
       if (cellVal === null || cellVal === undefined) {
         const nullCls = violRule ? 'cell-null-td cell-viol' : 'cell-null-td';
-        h += '<td class="' + nullCls + selCls + '"' + attrs + '><span class="cell-null" title="Nulo real de pandas (NaN)' + violTitle + '">null</span></td>';
+        h += '<td class="' + nullCls + selCls + '"' + attrs + '><span class="cell-null" title="' + escapeHtml(t('Nulo real de pandas (NaN)')) + violTitle + '">null</span></td>';
         continue;
       }
       const escaped = escapeHtml(String(cellVal));
@@ -603,8 +603,10 @@ function renderTable(data) {
   const qEl = document.getElementById('metric-quality');
   if (qEl) {
     qEl.className = 'metric-quality visible ' + (qPct >= 95 ? 'q-green' : qPct >= 80 ? 'q-amber' : 'q-red');
-    qEl.innerHTML = `<svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Calidad: <strong>${qPct}%</strong>`;
-    qEl.title = `Calidad global: ${qPct}% (${(totalCells - totalNulls).toLocaleString()} celdas válidas de ${totalCells.toLocaleString()} celdas totales)`;
+    qEl.innerHTML = `<svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> ${escapeHtml(t('Calidad:'))} <strong>${qPct}%</strong>`;
+    qEl.title = t('Calidad global: {pct}% ({valid} celdas válidas de {total} celdas totales)', {
+      pct: qPct, valid: (totalCells - totalNulls).toLocaleString(), total: totalCells.toLocaleString(),
+    });
   }
 
   // Columnas visibles (F2.6)
@@ -618,7 +620,7 @@ function renderTable(data) {
 
   if (visibleCols.length === 0) {
     let html = '<table><thead><tr><th>#</th></tr></thead><tbody>';
-    html += '<tr><td style="padding:2.5rem;text-align:center;color:var(--text2);font-size:0.8rem">Todas las columnas están ocultas.<br><button class="btn btn-secondary" style="margin-top:0.75rem" onclick="openColVisModal()">Gestionar columnas</button></td></tr>';
+    html += '<tr><td style="padding:2.5rem;text-align:center;color:var(--text2);font-size:0.8rem">' + escapeHtml(t('Todas las columnas están ocultas.')) + '<br><button class="btn btn-secondary" style="margin-top:0.75rem" onclick="openColVisModal()">' + escapeHtml(t('Gestionar columnas')) + '</button></td></tr>';
     html += '</tbody></table>';
     document.getElementById('table-wrap').innerHTML = html;
     document.getElementById('truncated-msg').style.display = 'none';
@@ -686,7 +688,7 @@ function renderTable(data) {
     // + una fila de mensaje a todo lo ancho.
     paintThead(table, { ...g, colStart: 0, colEnd: g.totalSlots });
     table.querySelector('#grid-tbody').innerHTML =
-      '<tr><td colspan="' + g.totalSlots + '" style="padding:2.5rem;text-align:center;color:var(--text2);font-size:0.8rem">No se encontraron filas que coincidan con "<strong>' + escapeHtml(currentSearchQuery) + '</strong>".<br><button class="btn btn-secondary" style="margin-top:0.75rem" onclick="clearSearch()">Limpiar búsqueda</button></td></tr>';
+      '<tr><td colspan="' + g.totalSlots + '" style="padding:2.5rem;text-align:center;color:var(--text2);font-size:0.8rem">' + escapeHtml(t('No se encontraron filas que coincidan con "{query}".', { query: currentSearchQuery })) + '<br><button class="btn btn-secondary" style="margin-top:0.75rem" onclick="clearSearch()">' + escapeHtml(t('Limpiar búsqueda')) + '</button></td></tr>';
     gridView = null;
     if (wrap.scrollTop !== prevScrollTop) wrap.scrollTop = prevScrollTop;
     if (wrap.scrollLeft !== prevScrollLeft) wrap.scrollLeft = prevScrollLeft;
@@ -732,7 +734,7 @@ async function loadStats() {
   // Sesión vacía: sin dataset en el cliente NO se consulta al servidor, para
   // que una carga fresca no pinte datos de sesiones anteriores.
   if (!currentRawData) {
-    grid.innerHTML = '<div style="padding:2rem;color:var(--text2);font-size:0.82rem;text-align:center">Carga un archivo para ver el diagnóstico.</div>';
+    grid.innerHTML = '<div style="padding:2rem;color:var(--text2);font-size:0.82rem;text-align:center">' + escapeHtml(t('Carga un archivo para ver el diagnóstico.')) + '</div>';
     const topE = document.getElementById('diag-top');
     if (topE) topE.innerHTML = '';
     return;
@@ -740,7 +742,7 @@ async function loadStats() {
   const res = await fetch('/stats');
   const data = await res.json();
   if (data.error) {
-    grid.innerHTML = '<div style="padding:2rem;color:var(--text2);font-size:0.82rem;text-align:center">Carga un archivo para ver el diagnóstico.</div>';
+    grid.innerHTML = '<div style="padding:2rem;color:var(--text2);font-size:0.82rem;text-align:center">' + escapeHtml(t('Carga un archivo para ver el diagnóstico.')) + '</div>';
     const top0 = document.getElementById('diag-top');
     if (top0) top0.innerHTML = '';
     return;
@@ -768,30 +770,30 @@ async function loadStats() {
 
   const catCols = cols.filter(c => Array.isArray((data.stats[c] || {}).top) && (data.stats[c].top.length > 0));
   const distHtml = catCols.length
-    ? '<div class="dist-block"><div class="dist-head"><span class="dist-title">Distribución — top 5 valores</span>'
-      + '<select id="dist-col" aria-label="Columna categórica para la distribución" onchange="renderDistBars()">'
+    ? '<div class="dist-block"><div class="dist-head"><span class="dist-title">' + escapeHtml(t('Distribución — top 5 valores')) + '</span>'
+      + '<select id="dist-col" aria-label="' + escapeHtml(t('Columna categórica para la distribución')) + '" onchange="renderDistBars()">'
       + catCols.map(c => '<option value="' + esc(c) + '">' + esc(c) + '</option>').join('')
       + '</select></div><div id="dist-bars"></div></div>'
-    : '<div class="dist-block"><div class="dist-head"><span class="dist-title">Distribución — top 5 valores</span></div><div class="dist-empty">Sin columnas categóricas con valores.</div></div>';
+    : '<div class="dist-block"><div class="dist-head"><span class="dist-title">' + escapeHtml(t('Distribución — top 5 valores')) + '</span></div><div class="dist-empty">' + escapeHtml(t('Sin columnas categóricas con valores.')) + '</div></div>';
 
   top.innerHTML =
       '<div class="kpi-grid">'
-    + '<div class="kpi-card"><span class="kpi-label">Integridad Nulos</span><span class="kpi-value" style="color:' + integrityColor + '">' + integrity.toFixed(1) + '%</span><span class="kpi-hint">celdas no nulas</span></div>'
-    + '<div class="kpi-card"><span class="kpi-label">Duplicados Excluidos</span><span class="kpi-value" style="color:' + (dups > 0 ? 'var(--orange)' : 'var(--green)') + '">' + (dups === null ? '–' : dups) + '</span><span class="kpi-hint">filas idénticas</span></div>'
-    + '<div class="kpi-card"><span class="kpi-label">Tipos Válidos</span><span class="kpi-value">' + typedPct.toFixed(0) + '%</span><span class="kpi-hint">' + typed + ' de ' + cols.length + ' columnas tipadas</span></div>'
+    + '<div class="kpi-card"><span class="kpi-label">' + escapeHtml(t('Integridad Nulos')) + '</span><span class="kpi-value" style="color:' + integrityColor + '">' + integrity.toFixed(1) + '%</span><span class="kpi-hint">' + escapeHtml(t('celdas no nulas')) + '</span></div>'
+    + '<div class="kpi-card"><span class="kpi-label">' + escapeHtml(t('Duplicados Excluidos')) + '</span><span class="kpi-value" style="color:' + (dups > 0 ? 'var(--orange)' : 'var(--green)') + '">' + (dups === null ? '–' : dups) + '</span><span class="kpi-hint">' + escapeHtml(t('filas idénticas')) + '</span></div>'
+    + '<div class="kpi-card"><span class="kpi-label">' + escapeHtml(t('Tipos Válidos')) + '</span><span class="kpi-value">' + typedPct.toFixed(0) + '%</span><span class="kpi-hint">' + escapeHtml(t('{typed} de {total} columnas tipadas', { typed, total: cols.length })) + '</span></div>'
     + '</div>' + distHtml;
   if (catCols.length) renderDistBars();
 
   grid.innerHTML = '';
   data.columns.forEach(col => {
     const s = data.stats[col] || {};
-    let rows = '<div class="stat-row"><span>Tipo</span><span>'+(s.dtype||'–')+'</span></div>';
-    rows += '<div class="stat-row"><span>Nulos</span><span style="color:'+(s.nulls>0?'var(--yellow)':'var(--green)')+'">'+  (s.nulls!==undefined?s.nulls:'–')+'</span></div>';
-    rows += '<div class="stat-row"><span>Únicos</span><span>'+(s.unique!==undefined?s.unique:'–')+'</span></div>';
+    let rows = '<div class="stat-row"><span>' + escapeHtml(t('Tipo')) + '</span><span>'+(s.dtype||'–')+'</span></div>';
+    rows += '<div class="stat-row"><span>' + escapeHtml(t('Nulos')) + '</span><span style="color:'+(s.nulls>0?'var(--yellow)':'var(--green)')+'">'+  (s.nulls!==undefined?s.nulls:'–')+'</span></div>';
+    rows += '<div class="stat-row"><span>' + escapeHtml(t('Únicos')) + '</span><span>'+(s.unique!==undefined?s.unique:'–')+'</span></div>';
     if (s.min !== undefined && s.min !== null) {
       rows += '<div class="stat-row"><span>Min</span><span>'+s.min+'</span></div>';
       rows += '<div class="stat-row"><span>Max</span><span>'+s.max+'</span></div>';
-      rows += '<div class="stat-row"><span>Media</span><span>'+s.mean+'</span></div>';
+      rows += '<div class="stat-row"><span>' + escapeHtml(t('Media')) + '</span><span>'+s.mean+'</span></div>';
     }
     grid.innerHTML += '<div class="stat-card"><h2 title="'+col+'">'+col+'</h2>'+rows+'</div>';
   });
@@ -811,7 +813,7 @@ async function loadCorrelations() {
   if (!box) return;
   // Sesión vacía (ver loadStats): sin dataset local no se pinta nada.
   if (!currentRawData) {
-    box.innerHTML = '<p class="corr-hint">Carga un archivo para ver las correlaciones.</p>';
+    box.innerHTML = '<p class="corr-hint">' + escapeHtml(t('Carga un archivo para ver las correlaciones.')) + '</p>';
     return;
   }
   try {
@@ -823,7 +825,7 @@ async function loadCorrelations() {
     }
     renderCorrelations(data);
   } catch (e) {
-    box.innerHTML = '<p class="corr-hint">Error al calcular las correlaciones.</p>';
+    box.innerHTML = '<p class="corr-hint">' + escapeHtml(t('Error al calcular las correlaciones.')) + '</p>';
   }
 }
 
@@ -840,12 +842,11 @@ function renderCorrelations(data) {
   const cols = data.columns || [];
   const matrix = data.matrix || [];
   if (cols.length < 2) {
-    box.innerHTML = '<p class="corr-hint">Se necesitan al menos 2 columnas numéricas para calcular correlaciones ('
-      + cols.length + ' detectada' + (cols.length === 1 ? '' : 's') + ').</p>';
+    box.innerHTML = '<p class="corr-hint">' + escapeHtml(t('Se necesitan al menos 2 columnas numéricas para calcular correlaciones ({n} detectada(s)).', { n: cols.length })) + '</p>';
     return;
   }
-  let html = '<table class="corr-heat" aria-label="Matriz de correlación de Pearson entre columnas numéricas">';
-  html += '<thead><tr><th scope="col" class="corr-corner" title="Correlación de Pearson (−1 a 1)">r</th>';
+  let html = '<table class="corr-heat" aria-label="' + escapeHtml(t('Matriz de correlación de Pearson entre columnas numéricas')) + '">';
+  html += '<thead><tr><th scope="col" class="corr-corner" title="' + escapeHtml(t('Correlación de Pearson (−1 a 1)')) + '">r</th>';
   cols.forEach(c => {
     html += '<th scope="col" title="' + escapeHtml(c) + '">' + escapeHtml(c) + '</th>';
   });
@@ -858,13 +859,13 @@ function renderCorrelations(data) {
       const txt = has ? Number(v).toFixed(2) : '—';
       const title = has
         ? cols[i] + ' — ' + cols[j] + ': r = ' + v
-        : cols[i] + ' — ' + cols[j] + ': sin variación suficiente (columna constante)';
+        : cols[i] + ' — ' + cols[j] + ': ' + t('sin variación suficiente (columna constante)');
       html += '<td' + style + ' title="' + escapeHtml(title) + '">' + txt + '</td>';
     });
     html += '</tr>';
   });
   html += '</tbody></table>' +
-    '<p class="corr-hint">Pearson sobre filas con valores en ambos pares · 1 = correlación perfecta · 0 = ninguna · −1 = inversa · «—» = sin variación suficiente.</p>';
+    '<p class="corr-hint">' + escapeHtml(t('Pearson sobre filas con valores en ambos pares · 1 = correlación perfecta · 0 = ninguna · −1 = inversa · «—» = sin variación suficiente.')) + '</p>';
   box.innerHTML = html;
 }
 
@@ -879,7 +880,7 @@ function renderDistBars() {
   const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   const totalRows = (currentRawData && currentRawData.shape) ? currentRawData.shape[0] : 0;
   const top5 = (lastStatsData.stats[sel.value] || {}).top || [];
-  if (!top5.length) { box.innerHTML = '<div class="dist-empty">Sin valores para mostrar.</div>'; return; }
+  if (!top5.length) { box.innerHTML = '<div class="dist-empty">' + escapeHtml(t('Sin valores para mostrar.')) + '</div>'; return; }
   const max = top5[0][1] || 1;
   box.innerHTML = top5.map(([val, count]) => {
     const pct = totalRows > 0 ? (count / totalRows * 100) : 0;
@@ -897,24 +898,24 @@ async function loadLineage() {
   if (!wrap) return;
   // Sesión vacía (ver loadStats): sin dataset local no se pinta nada.
   if (!currentRawData) {
-    wrap.innerHTML = '<div class="lin-empty">Carga un archivo para ver el linaje del pipeline.</div>';
+    wrap.innerHTML = '<div class="lin-empty">' + escapeHtml(t('Carga un archivo para ver el linaje del pipeline.')) + '</div>';
     return;
   }
   const res = await fetch('/lineage');
   const data = await res.json();
   const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   if (data.error) {
-    wrap.innerHTML = '<div class="lin-empty">Carga un archivo para ver el linaje del pipeline.</div>';
+    wrap.innerHTML = '<div class="lin-empty">' + escapeHtml(t('Carga un archivo para ver el linaje del pipeline.')) + '</div>';
     return;
   }
   const nodes = data.nodes || [];
   if (!nodes.length) {
-    wrap.innerHTML = '<div class="lin-empty">Sin pasos registrados.</div>';
+    wrap.innerHTML = '<div class="lin-empty">' + escapeHtml(t('Sin pasos registrados.')) + '</div>';
     return;
   }
 
   const OP_LABELS = {
-    dataset: 'Dataset original',
+    dataset: t('Dataset original'),
   };
   const clip = (s, n) => s.length > n ? s.slice(0, n - 1) + '…' : s;
   const labelOf = n => clip(OP_LABELS[n.op] || String(n.op || '?').replace(/_/g, ' '), 28);
@@ -927,8 +928,7 @@ async function loadLineage() {
   const W = 360, NH = 68, GAP = 40, PAD = 8;
   const H = nodes.length * NH + (nodes.length - 1) * GAP + PAD * 2;
   const X = (W - 300) / 2, NW = 300;
-  let svg = '<svg class="lin-svg" viewBox="0 0 ' + W + ' ' + H + '" role="group" aria-label="Linaje del pipeline: '
-    + esc(nodes.map(labelOf).join(' → ')) + '">'
+  let svg = '<svg class="lin-svg" viewBox="0 0 ' + W + ' ' + H + '" role="group" aria-label="' + esc(t('Linaje del pipeline: {steps}', { steps: nodes.map(labelOf).join(' → ') })) + '">'
     + '<defs><marker id="lin-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">'
     + '<path d="M 0 0 L 10 5 L 0 10 z" class="lin-arrow-head"/></marker></defs>';
   nodes.forEach((n, i) => {
@@ -940,7 +940,7 @@ async function loadLineage() {
     const attrs = isSource
       ? ''
       : ' data-step="' + (i - 1) + '" tabindex="0" role="button"'
-        + ' aria-label="Ir al paso ' + i + ': ' + esc(labelOf(n)) + '"';
+        + ' aria-label="' + esc(t('Ir al paso {n}: {label}', { n: i, label: labelOf(n) })) + '"';
     svg += '<g class="lin-node' + cls + '"' + attrs + '>'
       + '<rect x="' + X + '" y="' + y + '" width="' + NW + '" height="' + NH + '" rx="10"/>'
       + '<text class="lin-op" x="' + (X + 14) + '" y="' + (y + 22) + '">' + esc(labelOf(n)) + '</text>'
@@ -956,13 +956,13 @@ async function loadLineage() {
 
   // Alternativa textual accesible (lista de pasos, visible solo para lectores)
   const srList = '<ol class="lin-sr-only">' + nodes.map(n =>
-    '<li>' + esc(labelOf(n)) + (paramsOf(n) ? ' — ' + esc(paramsOf(n)) : '') + ' — ' + n.rows + ' filas × ' + n.cols + ' columnas</li>'
+    '<li>' + esc(labelOf(n)) + (paramsOf(n) ? ' — ' + esc(paramsOf(n)) : '') + ' — ' + esc(t('{rows} filas × {cols} columnas', { rows: n.rows, cols: n.cols })) + '</li>'
   ).join('') + '</ol>';
 
   const hint = nodes.length === 1
-    ? '<div class="lin-hint">Aplica transformaciones para ver cómo evoluciona el dataset.</div>'
+    ? '<div class="lin-hint">' + escapeHtml(t('Aplica transformaciones para ver cómo evoluciona el dataset.')) + '</div>'
     : '';
-  wrap.innerHTML = '<div class="lin-summary">' + nodes.length + ' estado' + (nodes.length > 1 ? 's' : '') + ' en el pipeline · ' + (nodes[nodes.length - 1].rows).toLocaleString() + ' fila(s) actual(es)</div>' + svg + srList + hint;
+  wrap.innerHTML = '<div class="lin-summary">' + escapeHtml(t('{n} estado(s) en el pipeline · {rows} fila(s) actual(es)', { n: nodes.length, rows: nodes[nodes.length - 1].rows.toLocaleString() })) + '</div>' + svg + srList + hint;
   wrap.querySelectorAll('.lin-node-link').forEach(g => {
     const go = () => jumpToRecipeStep(Number(g.dataset.step));
     g.addEventListener('click', go);
@@ -981,14 +981,14 @@ async function loadSchema() {
   if (!wrap) return;
   // Sesión vacía (ver loadStats): sin dataset local no se pinta nada.
   if (!currentRawData) {
-    wrap.innerHTML = '<div class="schema-empty">Carga un archivo para ver el esquema y el perfilado de columnas.</div>';
+    wrap.innerHTML = '<div class="schema-empty">' + escapeHtml(t('Carga un archivo para ver el esquema y el perfilado de columnas.')) + '</div>';
     return;
   }
   const res = await fetch('/stats');
   const data = await res.json();
   const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   if (data.error) {
-    wrap.innerHTML = '<div class="schema-empty">Carga un archivo para ver el esquema y el perfilado de columnas.</div>';
+    wrap.innerHTML = '<div class="schema-empty">' + escapeHtml(t('Carga un archivo para ver el esquema y el perfilado de columnas.')) + '</div>';
     return;
   }
   const totalRows = (currentRawData && currentRawData.shape) ? currentRawData.shape[0] : 0;
@@ -1027,9 +1027,9 @@ async function loadSchema() {
       + '</tr>';
   });
   wrap.innerHTML =
-      '<div class="schema-summary">' + data.columns.length + ' columna(s) · ' + totalRows + ' fila(s) · perfilado en vivo desde <code>GET /stats</code></div>'
+      '<div class="schema-summary">' + esc(t('{cols} columna(s) · {rows} fila(s) · perfilado en vivo desde {endpoint}', { cols: data.columns.length, rows: totalRows, endpoint: 'GET /stats' })) + '</div>'
     + '<table class="schema-table">'
-    + '<thead><tr><th scope="col">Columna</th><th scope="col">Tipo</th><th scope="col">Nulos</th><th scope="col">Únicos</th><th scope="col">Cardinalidad</th><th scope="col">Min</th><th scope="col">Max</th><th scope="col">Media</th></tr></thead>'
+    + '<thead><tr><th scope="col">' + esc(t('Columna')) + '</th><th scope="col">' + esc(t('Tipo')) + '</th><th scope="col">' + esc(t('Nulos')) + '</th><th scope="col">' + esc(t('Únicos')) + '</th><th scope="col">' + esc(t('Cardinalidad')) + '</th><th scope="col">Min</th><th scope="col">Max</th><th scope="col">' + esc(t('Media')) + '</th></tr></thead>'
     + '<tbody>' + rows + '</tbody></table>';
 }
 
@@ -1091,15 +1091,15 @@ function _parseDelimited(text, delim) {
 const CSV_RECIPE_MAX_PREVIEW_ROWS = 5000;
 
 function csvToRecipe(text) {
-  if (!text || !text.trim()) return { error: 'El archivo está vacío.' };
+  if (!text || !text.trim()) return { error: t('El archivo está vacío.') };
   // Mismo desempate de separador que el backend: gana la coma (solo se
   // cambia a ';' si la cabecera tiene más ';' que ',')
   const firstLine = text.split(/\r?\n/).find(l => l.trim()) || '';
   const delim = (firstLine.match(/;/g) || []).length > (firstLine.match(/,/g) || []).length ? ';' : ',';
   const rows = _parseDelimited(text, delim);
-  if (rows.length < 2) return { error: 'El CSV necesita una cabecera y al menos una fila de datos.' };
+  if (rows.length < 2) return { error: t('El CSV necesita una cabecera y al menos una fila de datos.') };
   const headers = rows[0].map(h => h.trim());
-  if (headers.some(h => !h)) return { error: 'Hay columnas sin nombre en la cabecera del CSV.' };
+  if (headers.some(h => !h)) return { error: t('Hay columnas sin nombre en la cabecera del CSV.') };
   const allRows = rows.slice(1);
   const body = allRows.slice(0, CSV_RECIPE_MAX_PREVIEW_ROWS);
   const steps = [];
@@ -1140,19 +1140,19 @@ function csvToRecipe(text) {
   if (dupes > 0) steps.push({ op: 'drop_duplicates', params: { columns: headers } });
 
   if (!steps.length) {
-    return { steps: [], warnings: ['Sin cambios sugeridos: el CSV no muestra espacios, huecos, duplicados ni tipos detectables.'] };
+    return { steps: [], warnings: [t('Sin cambios sugeridos: el CSV no muestra espacios, huecos, duplicados ni tipos detectables.')] };
   }
   if (allRows.length > body.length) {
-    warnings.push(`Vista previa limitada a las primeras ${body.length.toLocaleString('es')} filas; la receta se aplica al dataset completo.`);
+    warnings.push(t('Vista previa limitada a las primeras {n} filas; la receta se aplica al dataset completo.', { n: body.length.toLocaleString() }));
   }
   if (nullRows > 0) {
-    warnings.push(`${nullRows} fila(s) con celdas vacías → se eliminarán con drop_nulls.`);
+    warnings.push(t('{n} fila(s) con celdas vacías → se eliminarán con drop_nulls.', { n: nullRows }));
   }
   if (dupes > 0) {
-    warnings.push(`${dupes} fila(s) duplicada(s) → se eliminarán con drop_duplicates (al final).`);
+    warnings.push(t('{n} fila(s) duplicada(s) → se eliminarán con drop_duplicates (al final).', { n: dupes }));
   }
   if (intCols.length + floatCols.length > 0) {
-    warnings.push('Cambio de tipo propuesto solo donde TODAS las celdas casan: ' + intCols.concat(floatCols).join(', ') + '.');
+    warnings.push(t('Cambio de tipo propuesto solo donde TODAS las celdas casan: {cols}.', { cols: intCols.concat(floatCols).join(', ') }));
   }
   return { steps, warnings };
 }
