@@ -45,12 +45,12 @@ siguiente corte.
 ### Añadido
 
 - **Interfaz y mensajes en inglés y español:** capa i18n sin dependencias
-  (`i18n.py`, `static/js/i18n.js` y catálogo `static/i18n/en.json` con 1077
+  (`i18n.py`, `static/js/i18n.js` y catálogo `static/i18n/en.json` con 1085
   claves). El idioma se resuelve por petición (`?lang=`, cookie
   `catflip_lang`, `Accept-Language`; defecto español), la plantilla y el JS
   se traducen al vuelo, y un `after_request` traduce `error`, `message` y
   `update_hint` de las respuestas JSON (coincidencia exacta y plantillas).
-  Selector de idioma en la cabecera; `tests/test_i18n.py` con 43 pruebas,
+  Selector de idioma en la cabecera; `tests/test_i18n.py` con 45 pruebas,
   incluida la cobertura AST de los mensajes estáticos del backend. Los
   nombres internos de plantillas y el código generado no se traducen.
 - **Prototipo de pestaña Dashboard con Perspective local:** nueva pestaña

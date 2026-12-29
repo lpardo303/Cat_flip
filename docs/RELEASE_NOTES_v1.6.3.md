@@ -13,7 +13,7 @@ English and Spanish.
 * **English and Spanish interface:** the language selector in the header
   switches the whole UI, dialogs, and backend JSON messages between Spanish
   and English (`?lang=en` or `?lang=es`; browser language otherwise; Spanish
-  is the fallback). The catalog has 1,077 keys. Generated code comments,
+  is the fallback). The catalog has 1,085 keys. Generated code comments,
   internal template names, and operation identifiers stay unchanged.
 * **Dashboard tab (prototype):** pivot, filter, and chart the current dataset
   with bundled Perspective (local WASM, no CDN). It refreshes after each
