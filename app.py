@@ -321,7 +321,7 @@ def index():
     ))
     # `?lang=en|es` fija la cookie para que las siguientes peticiones (API,
     # recarga sin query) usen el mismo idioma que la plantilla.
-    if i18n.query_lang_is_valid(request):
+    if i18n.normalize_lang(request.args.get("lang")):
         resp.set_cookie(
             i18n.COOKIE_NAME,
             lang,

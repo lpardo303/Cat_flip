@@ -28,6 +28,10 @@ _template_cache = None
 # CLI) siempre es español.
 _current_lang = ContextVar("catflip_lang", default=DEFAULT_LANG)
 
+# Marcadores cuyo valor es un mensaje o etiqueta del backend, no un dato del
+# usuario (nombres de columna, valores de celdas, rutas, etc.).
+_TRANSLATABLE_CAPTURES = frozenset({"e", "msg", "label", "reason"})
+
 
 def normalize_lang(value):
     """«es», «es-ES», «en-US»… → «es»/«en»; cualquier otra cosa → None."""
@@ -82,11 +86,6 @@ def lang_from_request(request):
         cookie=request.cookies.get(COOKIE_NAME),
         accept_language=request.headers.get("Accept-Language"),
     )
-
-
-def query_lang_is_valid(request):
-    """¿La petición trae un `?lang=` soportado? Para fijar la cookie."""
-    return normalize_lang(request.args.get("lang")) is not None
 
 
 def load_catalog():
@@ -144,10 +143,12 @@ def translate_message(text, _depth=0):
     """Traduce un mensaje visible del backend con el catálogo.
 
     Primero busca la clave exacta; si no existe, prueba plantillas del
-    catálogo con marcadores `{nombre}`. Los valores capturados se traducen
-    también (hasta 2 niveles) para cubrir mensajes anidados como
-    «El paso 2 (merge) falló: <error interno>». Si nada casa, devuelve el
-    texto original.
+    catálogo con marcadores `{nombre}`. Solo se traducen los valores capturados
+    que son mensajes o etiquetas del backend (`e`, `msg`, `label`, `reason`),
+    hasta 2 niveles, para cubrir mensajes anidados como
+    «El paso 2 (merge) falló: <error interno>». Los nombres de columna y los
+    datos del usuario se dejan tal cual. Si nada casa, devuelve el texto
+    original.
     """
     if not isinstance(text, str):
         return text
@@ -164,9 +165,10 @@ def translate_message(text, _depth=0):
         values = {}
         for name, group in zip(names, match.groups()):
             if name not in values:
-                values[name] = (
-                    translate_message(group, _depth + 1) if _depth < 2 else group
-                )
+                if name in _TRANSLATABLE_CAPTURES and _depth < 2:
+                    values[name] = translate_message(group, _depth + 1)
+                else:
+                    values[name] = group
         out = re.sub(
             r"\{(\w+)\}",
             lambda m: values.get(m.group(1), m.group(0)),

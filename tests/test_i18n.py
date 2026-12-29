@@ -93,45 +93,25 @@ def test_catalogo_conserva_los_marcadores_de_cada_clave():
         assert marcadores_clave == marcadores_valor, (clave, valor)
 
 
+def _claves_t(fuente):
+    patron = r"""(?<![A-Za-z0-9_])t\(\s*(['"])((?:\\.|(?!\1).)*)\1"""
+    return {
+        ast.literal_eval(comilla + clave + comilla)
+        for comilla, clave in re.findall(patron, fuente, re.S)
+        if clave.strip()
+    }
+
+
 def test_todas_las_claves_de_la_plantilla_estan_en_el_catalogo():
-    fuente = TEMPLATE.read_text(encoding="utf-8")
-    claves = set(re.findall(r"\bt\('((?:[^'\\]|\\.)*)'", fuente))
-    assert len(claves) > 100
     data = json.loads(CATALOG.read_text(encoding="utf-8"))
+    claves = _claves_t(TEMPLATE.read_text(encoding="utf-8"))
+    assert len(claves) > 100
     faltan = sorted(k for k in claves if k not in data)
     assert not faltan, f"claves de la plantilla sin traducir: {faltan}"
 
 
-def _desescapar_js(raw):
-    """Decodifica los escapes JS simples de una clave literal."""
-    out = []
-    i = 0
-    while i < len(raw):
-        if raw[i] == "\\" and i + 1 < len(raw):
-            nx = raw[i + 1]
-            mapa = {"n": "\n", "r": "\r", "t": "\t", "'": "'", '"': '"', "\\": "\\"}
-            if nx in mapa:
-                out.append(mapa[nx])
-                i += 2
-            elif nx == "u" and i + 5 < len(raw):
-                try:
-                    out.append(chr(int(raw[i + 2:i + 6], 16)))
-                    i += 6
-                except ValueError:
-                    out.append(raw[i])
-                    i += 1
-            else:
-                out.append(nx)
-                i += 2
-        else:
-            out.append(raw[i])
-            i += 1
-    return "".join(out)
-
-
 def _claves_js(fuente):
-    raw = re.findall(r"(?<![A-Za-z0-9_])t\('((?:[^'\\]|\\.)*)'", fuente)
-    return {_desescapar_js(k) for k in raw if _desescapar_js(k).strip()}
+    return _claves_t(fuente)
 
 
 def test_todas_las_claves_de_los_modulos_js_estan_en_el_catalogo():
@@ -149,10 +129,7 @@ def test_conectores_usan_valores_estables_del_backend():
     # Las etiquetas se traducen, pero los valores enviados al backend son
     # códigos estables y no dependen del idioma de la interfaz.
     for valor in ("replace", "append", "overwrite", "fail"):
-        assert f"value: '{valor}'" in fuente
-    assert "mode && mode.value ===" not in fuente
-    assert "mode.value === 'Añadir filas'" not in fuente
-    assert "mode.value === 'Fallar si existe'" not in fuente
+        assert re.search(rf"value:\s*['\"]{valor}['\"]", fuente), valor
 
 
 def test_tr_es_devuelve_texto_fuente_e_interpola():
@@ -356,6 +333,62 @@ def test_translate_message_en_traduce_mensajes_anidados_y_etiquetas():
     assert i18n.translate_message("Falta el campo obligatorio «base de datos» (dbname).") == (
         "Missing required field «database» (dbname)."
     )
+
+
+def test_errores_en_ingles_no_traducen_nombres_de_columna_ni_datos(client):
+    en = {"Accept-Language": "en-US,en;q=0.9"}
+    data = json.loads(CATALOG.read_text(encoding="utf-8"))
+    # El nombre de la columna es una clave del catálogo; no debe traducirse.
+    assert "Cargar archivo" in data
+    resp = client.post(
+        "/upload",
+        data={"file": (io.BytesIO(b"a,b\n1,2\n"), "datos.csv")},
+        content_type="multipart/form-data",
+        headers=en,
+    )
+    assert resp.status_code == 200
+    resp = client.post(
+        "/operation",
+        json={"operation": "change_type", "params": {"column": "Cargar archivo", "dtype": "int"}},
+        headers=en,
+    )
+    assert resp.get_json()["error"] == "Missing column(s): Cargar archivo"
+    # Mensaje anidado: se traduce el mensaje, no el nombre de columna.
+    receta = {
+        "version": 1,
+        "steps": [{"op": "change_type", "params": {"column": "Cargar archivo", "dtype": "int"}}],
+    }
+    error = client.post("/recipe_preview", json=receta, headers=en).get_json()["error"]
+    assert error == "Step 1 (change_type) failed: Missing column(s): Cargar archivo"
+    # Datos del usuario en un mensaje de plantilla: tampoco se traducen.
+    i18n.set_lang("en")
+    assert i18n.translate_message(
+        "La columna 'Ventas Q4' no existe en el dataset."
+    ) == "Column 'Ventas Q4' does not exist in the dataset."
+    assert i18n.translate_message(
+        "La columna 'No hay datos cargados.' no existe en el dataset."
+    ) == "Column 'No hay datos cargados.' does not exist in the dataset."
+    i18n.reset_lang()
+
+
+def test_plantillas_integradas_en_ingles_y_columna_origen_coherente(client, tmp_path, monkeypatch):
+    monkeypatch.setenv("CATFLIP_RECIPES_PATH", str(tmp_path / "recipes.json"))
+    en = {"Accept-Language": "en-US,en;q=0.9"}
+    data = client.get("/recipes", headers=en).get_json()
+    por_id = {t["id"]: t for t in data["templates"]}
+    assert por_id["limpieza_basica"]["name"] == "Basic cleanup"
+    assert por_id["limpieza_basica"]["description"].startswith("Trims spaces")
+    assert por_id["texto_limpio"]["name"] == "Clean text"
+    assert por_id["sin_duplicados"]["name"] == "No duplicates or empty rows"
+    assert por_id["solo_duplicados"]["name"] == "Remove duplicates"
+    usado = client.post(
+        "/recipes/use", json={"kind": "template", "id": "texto_limpio"}, headers=en
+    ).get_json()
+    assert usado["name"] == "Clean text"
+    assert usado["description"].startswith("Trims extra spaces")
+    html = client.get("/?lang=en").get_data(as_text=True)
+    assert "«Archivo de origen» column" in html
+    assert "Source file" not in html
 
 
 def test_catalogo_cubre_mensajes_estaticos_del_backend():

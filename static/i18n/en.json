@@ -118,7 +118,7 @@
   "Modo de consolidación": "Combine mode",
   "Dinámico — unión de todos los encabezados": "Dynamic — union of all headers",
   "Plantilla — esquema maestro de referencia": "Template — reference master schema",
-  "Añadir la columna «Archivo de origen» al principio, con el nombre del archivo de cada fila": "Add the “Source file” column at the start, with each row's file name",
+  "Añadir la columna «Archivo de origen» al principio, con el nombre del archivo de cada fila": "Add the «Archivo de origen» column at the start, with each row's file name",
   "Columnas fijas al inicio (bloque estructural):": "Fixed columns at the start (structural block):",
   "Resto de columnas:": "Remaining columns:",
   "Orden del resto de columnas": "Order of remaining columns",
@@ -1075,5 +1075,13 @@
   "no se permiten comprensiones": "comprehensions are not allowed",
   "no se permiten f-strings": "f-strings are not allowed",
   "nombre": "name",
-  "descripción": "description"
+  "descripción": "description",
+  "Empleados": "Employees",
+  "Limpieza básica": "Basic cleanup",
+  "Recorta espacios, unifica saltos de línea, elimina filas con nulos y quita duplicados.": "Trims spaces, unifies line breaks, removes rows with nulls and removes duplicates.",
+  "Texto limpio": "Clean text",
+  "Recorta espacios sobrantes y unifica saltos de línea en las columnas de texto.": "Trims extra spaces and unifies line breaks in text columns.",
+  "Sin duplicados ni vacíos": "No duplicates or empty rows",
+  "Elimina filas con nulos y filas duplicadas.": "Removes rows with nulls and duplicate rows.",
+  "Deja una única copia de cada fila exactamente repetida.": "Keeps a single copy of each exactly repeated row."
 }

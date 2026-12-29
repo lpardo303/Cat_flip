@@ -641,11 +641,38 @@ const DEMO_DATASETS = [
 2026-11-09,Oeste,Monitor,8,189.00,1512.00`
   },
   {
-    name: 'Empleados',
-    file: 'empleados.csv',
+    name: t('Empleados'),
+    file: window.CATFLIP_LANG === 'en' ? 'employees.csv' : 'empleados.csv',
     desc: t('Celdas vacías reales (NaN). Ideal para nulos y trim.'),
     icon: 'sparkles',
-    csv: `ID,Nombre,Departamento,Salario,Email
+    csv: window.CATFLIP_LANG === 'en'
+      ? `ID,Name,Department,Salary,Email
+1,Ana Torres,Management,9500.00,ana.torres@catflip.dev
+2,Luis Pardo,Engineering,7200.00,luis.pardo@catflip.dev
+3,María Ruiz,Marketing,5400.00,maria.ruiz@catflip.dev
+4,Carlos Vega,Engineering,7800.00,
+5,Lucía Herrera,,,
+6,Jorge Molina,Support,4100.00,jorge.molina@catflip.dev
+7,Carmen Lozano,Marketing,,carmen.lozano@catflip.dev
+8,Diego Navarro,Engineering,6900.00,
+9,Sofía Ramos,Sales,4800.00,sofia.ramos@catflip.dev
+10,Pablo Serrano,Sales,5100.00,pablo.serrano@catflip.dev
+11,Elena Bravo,,,
+12,Óscar Vidal,Support,3900.00,oscar.vidal@catflip.dev
+13,Paula Ortega,Marketing,5200.00,
+14,Iván Castillo,Engineering,,ivan.castillo@catflip.dev
+15,Beatriz Gil,Sales,4600.00,beatriz.gil@catflip.dev
+16,Raúl Reyes,Management,8700.00,raul.reyes@catflip.dev
+17,Nuria Peña,Support,,nuria.pena@catflip.dev
+18,Andrés Cruz,Engineering,7100.00,
+19,Irene Santos,Marketing,4900.00,irene.santos@catflip.dev
+20,Mario Ríos,Sales,,mario.rios@catflip.dev
+21,Julia Pastor,Engineering,6500.00,julia.pastor@catflip.dev
+22,Hugo Sáez,Support,4200.00,
+23,Teresa León,Management,,
+24,Adrián Mora,Sales,5000.00,adrian.mora@catflip.dev
+25,Rosa Iglesias,Marketing,5300.00,rosa.iglesias@catflip.dev`
+      : `ID,Nombre,Departamento,Salario,Email
 1,Ana Torres,Dirección,9500.00,ana.torres@catflip.dev
 2,Luis Pardo,Ingeniería,7200.00,luis.pardo@catflip.dev
 3,María Ruiz,Marketing,5400.00,maria.ruiz@catflip.dev

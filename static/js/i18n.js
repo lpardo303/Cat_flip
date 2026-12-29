@@ -1,4 +1,4 @@
-// Cat_flip — i18n del front (fase 1: catálogo activo + selector de idioma).
+// Cat_flip — i18n del front: catálogo activo, selector de idioma y t().
 // El servidor inyecta window.CATFLIP_LANG y window.CATFLIP_I18N; el texto
 // español es la clave y el fallback. El cambio de idioma guarda la cookie y
 // recarga: el servidor vuelve a renderizar la plantilla en ese idioma.
@@ -10,7 +10,7 @@
   }
 
   function currentLanguage() {
-    return (window.CATFLIP_LANG || document.documentElement.lang || 'es') === 'en' ? 'en' : 'es';
+    return window.CATFLIP_LANG === 'en' ? 'en' : 'es';
   }
 
   function toggleLanguage() {
