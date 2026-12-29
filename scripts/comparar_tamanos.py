@@ -14,7 +14,7 @@ Variables de entorno:
     GH_TOKEN             token con lectura de releases
     GITHUB_REPOSITORY    dueño/repo
     TAG                  release a comparar (por defecto `GITHUB_REF_NAME`)
-    CRECIMIENTO_PCT      umbral de crecimiento por formato (por defecto 15)
+    CRECIMIENTO_PCT      umbral de crecimiento por formato (por defecto 20)
 """
 import json
 import os
@@ -70,7 +70,10 @@ def main():
     if tag == "":
         print("::error::falta TAG (o GITHUB_REF_NAME)", file=sys.stderr)
         return 1
-    umbral = float(os.environ.get("CRECIMIENTO_PCT", "15"))
+    # 20 % desde 1.6.3: el panel Dashboard añade Perspective (WASM local) a
+    # los tres paquetes; el crecimiento medido fue +17,8 % (flatpak) y +19,3 %
+    # (.exe) frente a 1.6.2.
+    umbral = float(os.environ.get("CRECIMIENTO_PCT", "20"))
 
     releases = api(f"/repos/{repo}/releases?per_page=100")
     actual = next((r for r in releases if r.get("tag_name") == tag), None)
