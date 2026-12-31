@@ -87,3 +87,6 @@ packaging/appimage/tools/
 
 # Adjuntos de las conversaciones (pueden traer secretos pegados)
 .cloud-attachments/
+
+# Capturas sueltas de pruebas en la raíz (el material de lanzamiento va en docs/launch/)
+/screenshot-*.png

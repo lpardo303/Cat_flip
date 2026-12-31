@@ -48,8 +48,9 @@ Respuestas a objeciones: [objections.md](objections.md).
       No existe una ficha de Power Query en AlternativeTo (404); se seleccionó
       la etiqueta `power-query`. Se añadieron       dos alternativas relacionadas el 2026-12-31: PrivaSheet y Pivot Desktop
       (la ficha muestra «2 alternatives»).
-- [ ] **Material para Product Hunt:** icono 240×240, 3–4 capturas de galería
-      actuales y primera respuesta del maker.
+- [x] **Material para Product Hunt:** icono 240×240 y 4 capturas de galería
+      actuales (1270×760) listos en `docs/launch/product-hunt-media/`; la
+      primera respuesta del maker está en `product-hunt.md`.
 - [x] **Revisar fechas y enlaces** de todos los borradores antes de copiar:
       hecho el 2026-12-31 (ver Fase 0).
 
@@ -123,7 +124,8 @@ y cada comunidad tiene sus reglas de autopromoción; leerlas justo antes.
 
 ## Fase 3 — Product Hunt (semana 2)
 
-- [ ] Subir icono 240×240 y 3–4 capturas actuales a la galería.
+- [ ] Subir `icon-240.png` y las 4 capturas de
+      `docs/launch/product-hunt-media/` a la galería.
 - [ ] Programar el lanzamiento de martes a jueves; copiar `product-hunt.md`.
 - [ ] Publicar la primera respuesta del maker al abrir el día.
 - [ ] Responder comentarios durante todo el día.

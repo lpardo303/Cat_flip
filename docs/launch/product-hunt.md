@@ -58,3 +58,17 @@ More prepared replies: `docs/launch/objections.md`.
 - Demo GIF: https://github.com/lpardo303/Cat_flip/blob/main/docs/img/demo.gif
 
 **Topics:** Data & Analytics, Developer Tools, Open Source, Productivity
+
+## Media (ready to upload)
+
+All files are in `docs/launch/product-hunt-media/`. They come from the v1.6.3
+build, with the English UI and fictional data (Bluebird Outfitters orders).
+
+**Thumbnail:** `icon-240.png` — 240×240 PNG, transparent background.
+
+**Gallery (1270×760 PNG, Product Hunt's recommended size):**
+
+1. `01-workspace.png` — Visual pipeline: clean, deduplicate, calculate a profit column, filter, and sort. The grid shows the result and the pipeline lists each step.
+2. `02-diagnostics.png` — Diagnostics: null integrity, duplicates, top values, and summary statistics for each column.
+3. `04-dashboard.png` — Local Dashboard with bundled Perspective: chart the current dataset by region. It refreshes after each operation.
+4. `05-batch-merge.png` — Combine several files into one dataset with a column matrix, dynamic or template mode, and a source-file column.
