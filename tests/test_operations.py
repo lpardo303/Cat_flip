@@ -276,7 +276,7 @@ OP_CASES = [
         BASE_CSV,
         {"cols_in": ["Ventas_x2"],
          "cells": [(0, "Ventas_x2", "200"), (2, "Ventas_x2", "300")],
-         "code": "df['Ventas_x2'] = Ventas * 2"},
+         "code": "df['Ventas_x2'] = df['Ventas'] * 2"},
         id="calc_column_arithmetic",
     ),
     pytest.param(

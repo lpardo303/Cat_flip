@@ -91,7 +91,8 @@ def op_pivot(df, params):
             f"    columns={_py(columns)},\n"
             f"    values={_py(values)},\n"
             f"    aggfunc='sum'\n"
-            f").reset_index()")
+            f").reset_index()\n"
+            f"df.columns = [str(c) for c in df.columns]")
     return df, code
 
 
@@ -745,6 +746,53 @@ _CALC_FUNCS = {
     "floor": np.floor, "ceil": np.ceil, "sign": np.sign, "where": np.where,
 }
 
+# Funciones de numpy en el código generado: el script exportado importa numpy.
+_CALC_NP_FUNCS = {
+    "log": "np.log", "log10": "np.log10", "exp": "np.exp",
+    "sqrt": "np.sqrt", "floor": "np.floor", "ceil": "np.ceil",
+    "sign": "np.sign", "where": "np.where",
+}
+
+
+def _calc_expr_code(tree, columns):
+    """Traduce la expresión validada a código pandas/numpy autocontenido.
+
+    Las columnas pasan a `df['Columna']` (también `col('Columna')`) y las
+    funciones de numpy se cualifican con `np.`. Así el script exportado
+    ejecuta el mismo cálculo sin depender del namespace de la app.
+    """
+    def _df_col(slice_node):
+        return ast.Subscript(
+            value=ast.Name(id="df", ctx=ast.Load()),
+            slice=slice_node,
+            ctx=ast.Load(),
+        )
+
+    class _Traducir(ast.NodeTransformer):
+        def visit_Name(self, node):
+            if node.id in columns:
+                return _df_col(ast.Constant(value=node.id))
+            return node
+
+        def visit_Call(self, node):
+            if isinstance(node.func, ast.Name):
+                fname = node.func.id
+                if fname == "col":
+                    arg = self.visit(node.args[0]) if node.args else ast.Constant(value="")
+                    return _df_col(arg)
+                if fname in _CALC_NP_FUNCS:
+                    node.func = ast.parse(_CALC_NP_FUNCS[fname], mode="eval").body
+            node.args = [self.visit(a) for a in node.args]
+            node.keywords = [
+                ast.keyword(arg=kw.arg, value=self.visit(kw.value))
+                for kw in node.keywords
+            ]
+            return node
+
+    nuevo = _Traducir().visit(tree)
+    ast.fix_missing_locations(nuevo)
+    return ast.unparse(nuevo.body)
+
 
 def _validate_calc_expr(expr, columns):
     """Parsea y valida la expresión en el sandbox. Devuelve el AST o ValueError."""
@@ -815,8 +863,9 @@ def op_calculated_column(df, params):
     except Exception as e:
         raise ValueError(f"Error al evaluar la expresión: {e}") from None
 
+    expr_code = _calc_expr_code(tree, list(df.columns))
     df[name] = values
-    code = f"df[{name!r}] = {expr}"
+    code = f"df[{name!r}] = {expr_code}"
     return df, code
 
 
