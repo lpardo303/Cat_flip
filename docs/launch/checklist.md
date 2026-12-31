@@ -1,7 +1,9 @@
 # Checklist y orden de lanzamiento de Cat_flip
 
-Documento de trabajo interno. La release `v1.6.3` ya está publicada; las
-publicaciones en canales (dev.to, AlternativeTo, Reddit, etc.) siguen pendientes.
+Documento de trabajo interno. La release `v1.6.3` y el artículo de dev.to ya
+están publicados. La ficha de AlternativeTo está enviada y en la cola normal,
+sin revisar (comprobado el 2026-12-31); las demás publicaciones (Reddit, etc.)
+siguen pendientes.
 Los borradores están en inglés en esta misma carpeta (`docs/launch/`).
 Respuestas a objeciones: [objections.md](objections.md).
 
@@ -30,14 +32,26 @@ Respuestas a objeciones: [objections.md](objections.md).
       nativo ni con el escritorio: fue Wine, sin pantalla (navegador headless
       y `CATFLIP_NO_BROWSER=1`). Se relanzó sin `APPIMAGE` porque el entorno
       de prueba la heredaba.
-- [ ] **Publicar la ficha en AlternativeTo:** subir el icono
-      `catflip-icon-512.png` y las 6 capturas de
-      `docs/launch/alternativeto-media/`, y enviar `docs/launch/alternativeto.md`
-      con las categorías y etiquetas sugeridas. Esta carpeta no se versiona.
+- [ ] **Publicar la ficha en AlternativeTo (enviada; en cola normal, sin
+      revisar):** ficha enviada el 2026-12-31 con el icono
+      `catflip-icon-512.png`, las 6 capturas de
+      `docs/launch/alternativeto-media/` en orden, 10 etiquetas, Linux y
+      Windows, licencia MIT y autor `lpardo303`. Estado comprobado el
+      2026-12-31 en «My submissions»: «Submitted Dec 31, 2026 · Normal
+      queue», sin revisar y sin datos obligatorios pendientes. La ficha
+      muestra «Your submission is waiting to be reviewed» y «Only you can see
+      this app right now», así que no es pública: no compartir el enlace
+      todavía. AlternativeTo advierte de que la cola normal es muy larga y
+      ofrece una revisión prioritaria de pago ($25, normalmente en 1–2 días
+      laborables); no se ha contratado. Enlace (solo visible desde la cuenta):
+      https://alternativeto.net/software/cat_flip/about/
+      No existe una ficha de Power Query en AlternativeTo (404); se seleccionó
+      la etiqueta `power-query`. Se añadieron       dos alternativas relacionadas el 2026-12-31: PrivaSheet y Pivot Desktop
+      (la ficha muestra «2 alternatives»).
 - [ ] **Material para Product Hunt:** icono 240×240, 3–4 capturas de galería
       actuales y primera respuesta del maker.
-- [ ] **Revisar fechas y enlaces** de todos los borradores antes de copiar:
-      versión actual, `releases/latest` y `docs/img/demo.gif`.
+- [x] **Revisar fechas y enlaces** de todos los borradores antes de copiar:
+      hecho el 2026-12-31 (ver Fase 0).
 
 ## Orden y calendario sugerido
 
@@ -59,25 +73,41 @@ y cada comunidad tiene sus reglas de autopromoción; leerlas justo antes.
       apuntan a ella.
 - [x] Flatpak probado en un perfil limpio.
 - [x] `.exe` probado en un perfil limpio con Wine (no en Windows nativo).
-- [ ] Icono y capturas subidos a AlternativeTo; ficha enviada.
+- [x] Icono y capturas subidos a AlternativeTo; ficha enviada (en revisión).
 - [ ] `README.md`, `README.es.md` y la imagen social revisados en GitHub
-      (imagen social activa en Settings → Social preview).
-- [ ] `git status` limpio y `main` sin PR urgente pendiente.
-- [ ] Borradores revisados con la versión y los enlaces definitivos.
-- [ ] Copias personales listas: cuenta de dev.to, cuenta de Reddit con algún
-      historial, cuenta de HN, cuenta de Product Hunt.
-- [ ] Imagen social y GIF descargados en local para subirlos donde haga falta.
+      (imagen social activa en Settings → Social preview). Comprobado el
+      2026-12-31: `README.md` y `README.es.md` en `main` coinciden con los
+      locales y sus enlaces a v1.6.3 y a `docs/img/demo.gif` responden. Falta
+      confirmar la imagen social en Settings (no se pudo ver sin sesión de
+      GitHub).
+- [ ] `git status` limpio y `main` sin PR urgente pendiente. El 2026-12-31,
+      `main` está en `14b8766` (igual que `origin/main`) y hay 3 PRs abiertos:
+      uno de README a v1.6.3 y dos de Dependabot; ninguno urgente. `git status`
+      no está limpio: `docs/launch/checklist.md` y `docs/launch/devto.md`
+      tienen cambios sin commit, y `docs/launch/alternativeto-media/` más
+      capturas `screenshot-*.png` siguen sin versionar.
+- [x] Borradores revisados con la versión y los enlaces definitivos
+      (2026-12-31): las descargas apuntan a v1.6.3, `releases/latest` resuelve
+      a v1.6.3 (17 archivos) y los enlaces de descarga y `demo.gif` responden.
+- [ ] Copias personales listas: cuenta de dev.to (publicado), cuenta de Reddit
+      con algún historial, cuenta de HN, cuenta de Product Hunt.
+- [x] Imagen social y GIF descargados en local para subirlos donde haga falta:
+      `docs/img/social-preview.png` (1280×640) y `docs/img/demo.gif`.
 - [ ] Bloque de tiempo reservado para responder comentarios: 2–3 h el día de
       cada publicación y las 48 h siguientes.
 
 ## Fase 1 — Contenido duradero (día 1)
 
-- [ ] Publicar `devto.md` con la imagen social como portada y las etiquetas
-      `python, pandas, opensource, data`.
-- [ ] Enviar `alternativeto.md` en AlternativeTo con las categorías y etiquetas
-      sugeridas y el material de `docs/launch/alternativeto-media/`.
+- [x] Publicar `devto.md` con la imagen social como portada y las etiquetas
+      `python, pandas, opensource, data`. Publicado en
+      https://dev.to/lpardo303/turn-messy-spreadsheets-into-pandas-code-with-catflip-mkm
+- [x] Enviar `alternativeto.md` en AlternativeTo con las categorías y etiquetas
+      sugeridas y el material de `docs/launch/alternativeto-media/`. Ficha
+      enviada y pendiente de revisión. También se añadieron las alternativas
+      relacionadas PrivaSheet y Pivot Desktop.
 - [ ] Guardar los enlaces públicos en una lista para reutilizarlos en los
-      borradores de Reddit y Show HN.
+      borradores de Reddit y Show HN. De momento solo está el de dev.to; el de
+      AlternativeTo se añade cuando se apruebe la ficha.
 
 ## Fase 2 — Comunidad (días 2–5)
 

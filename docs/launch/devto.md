@@ -6,6 +6,8 @@
 
 **Tags:** python, pandas, opensource, data
 
+**Published:** https://dev.to/lpardo303/turn-messy-spreadsheets-into-pandas-code-with-catflip-mkm
+
 **Body:**
 
 Most of us have done this: open a CSV full of empty cells, wrong types, and
@@ -23,14 +25,14 @@ produces.
 2. Apply operations from the left panel.
 3. Open the **Python** tab to see the code for your pipeline.
 
-Let me walk through a small example with the built-in *Empleados* sample:
+Let me walk through a small example with the built-in *Employees* sample:
 some cells are empty and there are spaces around text.
 
-**Step 1 — Trim spaces.** Pick *Trim espacios*, select the columns, and
+**Step 1 — Trim spaces.** Pick *Trim spaces*, select the columns, and
 apply. The data updates and the Python tab gains a `str.strip()` step for each
 selected column.
 
-**Step 2 — Drop rows with nulls.** Pick *Elim. nulos*, choose the columns,
+**Step 2 — Drop rows with nulls.** Pick *Drop nulls*, choose the columns,
 and apply. The table shrinks to the complete rows, and the Python tab adds a
 `dropna(...)` step.
 
@@ -57,9 +59,13 @@ result in a DataFrame. Use the copy button or export it as a `.py` file.
 
 ## Try it
 
-Download the latest release (AppImage, Flatpak, or Windows `.exe`) from the
-[releases page](https://github.com/lpardo303/Cat_flip/releases/latest), or run
-it from source:
+Download **v1.6.3** from the [releases page](https://github.com/lpardo303/Cat_flip/releases/tag/v1.6.3), or use a direct link:
+
+- Linux AppImage: [CatFlip-1.6.3-x86_64.AppImage](https://github.com/lpardo303/Cat_flip/releases/download/v1.6.3/CatFlip-1.6.3-x86_64.AppImage)
+- Linux Flatpak: [CatFlip-1.6.3.flatpak](https://github.com/lpardo303/Cat_flip/releases/download/v1.6.3/CatFlip-1.6.3.flatpak)
+- Windows `.exe`: [CatFlip-1.6.3-x64.exe](https://github.com/lpardo303/Cat_flip/releases/download/v1.6.3/CatFlip-1.6.3-x64.exe)
+
+Or run it from source:
 
 ```bash
 git clone https://github.com/lpardo303/Cat_flip.git
