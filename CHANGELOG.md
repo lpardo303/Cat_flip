@@ -7,6 +7,46 @@ versionado semántico ([SemVer](https://semver.org/lang/es/)): la versión vive
 en `package.json` y las funciones nuevas van a **Sin publicar** hasta el
 siguiente corte.
 
+## [Sin publicar]
+
+### Arreglados
+
+- **Filtros con nulos:** los operadores de texto (`==`, `!=`, `contiene`,
+  `no contiene`) excluyen las filas nulas en vez de convertir las en texto
+  `"nan"`.
+- **Código generado de Group By:** incluye `as_index=False`, igual que la
+  app.
+- **Carga en `recipe_export`:** Parquet y JSON se leen desde `entrada`; los
+  nombres con apóstrofos se citan de forma segura.
+- **Apóstrofos en el código generado:** los nombres y valores se citan con
+  `repr` en las operaciones que generan código.
+- **Drop rows con `n=0`:** ya no borra todas las filas por abajo; con `n`
+  mayor que el dataset tampoco deja filas por error.
+- **Split to rows con `strip=false`:** el código generado ya no añade
+  `.str.strip()`.
+- **Índice de Sampling:** `head`, `tail` y `random` reinician el índice en el
+  código generado, igual que la app.
+- **Modal de Trim spaces:** valida que haya al menos una columna marcada.
+- **Paridad del script exportado:** Pivot convierte los encabezados a texto;
+  Calculated column usa `df['Columna']` y `np.*` (el script exportado importa
+  `numpy`). Las 25 operaciones reproducen el resultado de la app.
+
+### Pruebas
+
+- Nuevas pruebas de regresión en `tests/test_review_fixes.py`,
+  `tests/test_modals_ui.py` y `tests/test_sampling.py`.
+- Nuevo `tests/test_recipe_parity.py` con 63 casos que cubren las 25
+  operaciones, sus casos raros y una ejecución completa del `.py` exportado.
+- Suite completa: 1257 pruebas pasan y 11 se saltan (conectores en vivo).
+
+### Documentación
+
+- **Material de lanzamiento:** checklist actualizado con el estado de dev.to,
+  AlternativeTo y Product Hunt; borradores y respuesta de maker al día;
+  medios de AlternativeTo (icono 512×512 y 6 capturas) y Product Hunt
+  (icono 240×240 y 4 capturas) versionados en `docs/launch/`. `.gitignore`
+  ignora capturas sueltas `screenshot-*.png` de la raíz.
+
 ## [1.6.3] — 2026-12-29
 
 ### Documentación
