@@ -12,8 +12,14 @@ Respuestas a objeciones: [objections.md](objections.md).
       `https://github.com/lpardo303/Cat_flip/releases/tag/v1.6.3` con 17
       archivos y notas. Los enlaces de `README.md`/`README.es.md` responden
       con HTTP 200.
-- [ ] **Probar Flatpak** en un entorno limpio: instalar el bundle, abrir y
-      aplicar una operación.
+- [x] **Probar Flatpak** en un perfil limpio (2026-12-30): bundle
+      `CatFlip-1.6.3.flatpak` descargado de la release, SHA-256 verificado e
+      instalado con `flatpak install --user` en un `HOME` y un
+      `FLATPAK_USER_DIR` temporales, sin la app instalada antes. La app abrió
+      `http://127.0.0.1:5050/`, `/version/check` devolvió `current: 1.6.3` e
+      `install_kind: flatpak`, y una operación `trim` sobre un CSV subido
+      dejó `Alice` sin espacios. Sin errores en consola. El runtime fue el del
+      sistema (`org.freedesktop.Platform 26.08`), no una máquina aparte.
 - [ ] **Probar el `.exe` de Windows** en una máquina o VM limpia: doble clic,
       abrir la app en el navegador y aplicar una operación.
 - [ ] **Publicar la ficha en AlternativeTo:** subir el icono
@@ -43,7 +49,8 @@ y cada comunidad tiene sus reglas de autopromoción; leerlas justo antes.
 
 - [x] Release `v1.6.3` publicada; enlaces de descarga de los borradores
       apuntan a ella.
-- [ ] Flatpak y `.exe` probados en limpio; si algo falla, se arregla antes.
+- [x] Flatpak probado en un perfil limpio.
+- [ ] `.exe` probado en limpio; si algo falla, se arregla antes.
 - [ ] Icono y capturas subidos a AlternativeTo; ficha enviada.
 - [ ] `README.md`, `README.es.md` y la imagen social revisados en GitHub
       (imagen social activa en Settings → Social preview).
