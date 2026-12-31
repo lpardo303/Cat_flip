@@ -29,8 +29,9 @@
 #      AppImage, `flatpak install` + `flatpak run`, o el .exe directo);
 #   3. espera a que `/` responda;
 #   4. scripts/smoke_lecturas.py: los 8 formatos de entrada, /get_sheets,
-#      /themes, el CSS de cada tema (Aurora y Solar) y el anuncio de formatos
-#      en la página: un `datas` olvidado de themes/ en el .spec daría 404;
+#      /themes, el CSS de cada tema (Aurora y Solar), las fuentes locales
+#      (static/fonts) y el anuncio de formatos en la página: un `datas`
+#      olvidado de themes/ o static/fonts en el .spec daría 404;
 #   5. scripts/smoke_version_check.sh: /version/check (el único HTTPS del
 #      bundle, con su backoff) y que el current EMPAQUETADO sea el del build;
 #   6. presupuesto y contenidos (scripts/auditar_bundle.py): falla si el
@@ -328,4 +329,4 @@ fi
 bash scripts/smoke_version_check.sh $MODO_VERSION \
   "$BASE_URL/version/check" "$LOG" "$VERSION" "$FORMATO"
 
-echo "✓ $ETIQUETA E2E: /, lecturas, temas y /version/check con current=$VERSION"
+echo "✓ $ETIQUETA E2E: /, lecturas, temas, fuentes locales y /version/check con current=$VERSION"

@@ -1,6 +1,6 @@
 {
   "name": "cat-flip-studio-etl",
-  "version": "1.6.3",
+  "version": "1.6.4",
   "private": true,
   "description": "Cat_flip — Studio ETL: herramientas de testing de accesibilidad (axe) para la CI",
   "scripts": {

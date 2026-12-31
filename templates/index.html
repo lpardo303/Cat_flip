@@ -4,9 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Cat_flip — Studio ETL</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Mono:wght@400;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!-- Fuentes locales incluidas en el paquete (sin conexión a Google Fonts) -->
+<link rel="stylesheet" href="{{ url_for('static', filename='fonts/fonts.css') }}">
 <!-- CSS modular (P0: extraído del bloque de estilos inline) -->
 <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
@@ -260,17 +259,49 @@
         <h2>Cat_flip Studio ETL</h2>
         <p>{{ t('Carga un archivo {fmts} desde el panel izquierdo para empezar tu pipeline.', fmts=fmt.read_html())|safe }}</p>
         <div class="empty-state-cta">
-          <button class="btn btn-primary" onclick="openDatasetPicker()">
-            <svg class="icon-svg" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
-            <span>{{ t('Cargar archivo') }}</span>
+          <button class="btn btn-primary" onclick="startGuidedDemo()" id="btn-guided-demo">
+            <svg class="icon-svg" viewBox="0 0 24 24"><path d="M5 3l14 9-14 9V3z"/></svg>
+            <span>{{ t('Probar con datos de ejemplo') }}</span>
           </button>
           <button class="btn btn-secondary" onclick="openDatasetPicker()">
-            <span>{{ t('Ver datasets demo') }}</span>
+            <svg class="icon-svg" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+            <span>{{ t('Cargar archivo') }}</span>
           </button>
         </div>
       </div>
       <!-- Data Grid -->
       <div class="tab-content active" id="tab-data">
+        <!-- Guía de inicio: recetas de un clic sobre datos de ejemplo -->
+        <section class="guide-panel" id="guide-panel" aria-labelledby="guide-title" hidden>
+          <div class="guide-head">
+            <div>
+              <div class="guide-kicker">{{ t('Datos de ejemplo') }}</div>
+              <h3 id="guide-title">{{ t('Prueba una receta guiada') }}</h3>
+              <p>{{ t('Un clic aplica pasos reales sobre los datos de ejemplo y actualiza la pestaña Python. Puedes deshacer cada paso.') }}</p>
+            </div>
+            <button type="button" class="guide-close" onclick="dismissGuide()" aria-label="{{ t('Ocultar guía de inicio') }}" title="{{ t('Ocultar guía') }}">×</button>
+          </div>
+          <div class="guide-grid">
+            <button type="button" class="guide-card" onclick="runGuidedRecipe(0)">
+              <span class="guide-num">1</span>
+              <span class="guide-card-title">{{ t('Limpieza exprés') }}</span>
+              <span class="guide-card-desc">{{ t('Quita espacios, duplicados y filas con nulos. Mira cómo cambia la tabla y el código.') }}</span>
+              <span class="guide-card-cta">{{ t('Probar receta') }} →</span>
+            </button>
+            <button type="button" class="guide-card" onclick="runGuidedRecipe(1)">
+              <span class="guide-num">2</span>
+              <span class="guide-card-title">{{ t('Columna calculada') }}</span>
+              <span class="guide-card-desc">{{ t('Añade una columna nueva con una fórmula sencilla, sin escribir Python.') }}</span>
+              <span class="guide-card-cta">{{ t('Probar receta') }} →</span>
+            </button>
+            <button type="button" class="guide-card" onclick="runGuidedRecipe(2)">
+              <span class="guide-num">3</span>
+              <span class="guide-card-title">{{ t('Resumen por departamento') }}</span>
+              <span class="guide-card-desc">{{ t('Agrupa las filas y suma el salario por departamento en un clic.') }}</span>
+              <span class="guide-card-cta">{{ t('Probar receta') }} →</span>
+            </button>
+          </div>
+        </section>
         <!-- Auto-mapeo de tipos: sugerencias heurísticas al cargar (esquema completo) -->
         <div class="type-suggest-bar" id="type-suggest-bar" role="status" hidden>
           <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></svg>
@@ -510,6 +541,7 @@
 <footer class="app-footer" id="app-footer">
   <span class="footer-brand">🐈 Cat_flip Studio ETL · <a class="footer-link" href="https://github.com/lpardo303/Cat_flip/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT</a></span>
   <span class="footer-support">
+    <button type="button" class="footer-btn" id="version-check-btn" title="{{ t('Buscar actualizaciones en GitHub') }}">{{ t('Buscar actualizaciones') }}</button>
     <a class="footer-btn" href="https://ko-fi.com/lpardo303" target="_blank" rel="noopener noreferrer" title="Buy me a coffee on Ko-fi">☕ Buy me a coffee</a>
     <a class="footer-btn" href="https://github.com/sponsors/lpardo303" target="_blank" rel="noopener noreferrer" title="{{ t('Apoya el proyecto con GitHub Sponsors') }}">♥ Sponsors</a>
   </span>

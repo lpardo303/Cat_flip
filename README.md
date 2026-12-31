@@ -15,13 +15,13 @@ external destination that you configure.
 
 ## ⬇️ Download
 
-Current version: **v1.6.3** ([all releases](https://github.com/lpardo303/Cat_flip/releases/latest)).
+Current version: **v1.6.4** ([all releases](https://github.com/lpardo303/Cat_flip/releases/latest)).
 
 | System | Package | File |
 | --- | --- | --- |
-| Linux | AppImage | [CatFlip-1.6.3-x86_64.AppImage](https://github.com/lpardo303/Cat_flip/releases/download/v1.6.3/CatFlip-1.6.3-x86_64.AppImage) |
-| Linux | Flatpak bundle | [CatFlip-1.6.3.flatpak](https://github.com/lpardo303/Cat_flip/releases/download/v1.6.3/CatFlip-1.6.3.flatpak) |
-| Windows | Portable `.exe` | [CatFlip-1.6.3-x64.exe](https://github.com/lpardo303/Cat_flip/releases/download/v1.6.3/CatFlip-1.6.3-x64.exe) |
+| Linux | AppImage | [CatFlip-1.6.4-x86_64.AppImage](https://github.com/lpardo303/Cat_flip/releases/download/v1.6.4/CatFlip-1.6.4-x86_64.AppImage) |
+| Linux | Flatpak bundle | [CatFlip-1.6.4.flatpak](https://github.com/lpardo303/Cat_flip/releases/download/v1.6.4/CatFlip-1.6.4.flatpak) |
+| Windows | Portable `.exe` | [CatFlip-1.6.4-x64.exe](https://github.com/lpardo303/Cat_flip/releases/download/v1.6.4/CatFlip-1.6.4-x64.exe) |
 
 Each package has a `.asc` signature file and a `SHA256SUMS` file in the same
 release. You can also run Cat_flip from source (see below).
@@ -44,18 +44,18 @@ release. You can also run Cat_flip from source (see below).
 **Linux — AppImage:**
 
 ```bash
-chmod +x CatFlip-1.6.3-x86_64.AppImage
-./CatFlip-1.6.3-x86_64.AppImage
+chmod +x CatFlip-1.6.4-x86_64.AppImage
+./CatFlip-1.6.4-x86_64.AppImage
 ```
 
 **Linux — Flatpak:**
 
 ```bash
-flatpak install --user --bundle CatFlip-1.6.3.flatpak
+flatpak install --user --bundle CatFlip-1.6.4.flatpak
 flatpak run io.github.lpardo303.CatFlip
 ```
 
-**Windows:** double-click `CatFlip-1.6.3-x64.exe`.
+**Windows:** double-click `CatFlip-1.6.4-x64.exe`.
 
 The app starts a local server and opens `http://127.0.0.1:5050` in your
 default browser.
@@ -80,10 +80,12 @@ use `./launch.sh` (Bash/Zsh) or `./launch.fish`.
 
 * Cat_flip has no account and no telemetry.
 * The local server listens only on `127.0.0.1:5050`.
-* On start, the app loads fonts from Google Fonts and asks the GitHub API for
-  the latest release. These requests send no user data.
-* Network connections happen only when you choose them: download an update,
-  read from or send to PostgreSQL, S3, or BigQuery, or open an external link.
+* On start, the app makes no network connections. Fonts are bundled in the
+  package, and the update check runs only when you click **Check for updates**
+  in the footer.
+* Network connections happen only when you choose them: check for updates or
+  download an update, read from or send to PostgreSQL, S3, or BigQuery, or
+  open an external link.
 * Demo connectors (Snowflake, Webhook) are a simulation and make no network
   requests.
 

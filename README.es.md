@@ -15,13 +15,13 @@ un destino externo que configures.
 
 ## ⬇️ Descarga
 
-Versión actual: **v1.6.3** ([todas las releases](https://github.com/lpardo303/Cat_flip/releases/latest)).
+Versión actual: **v1.6.4** ([todas las releases](https://github.com/lpardo303/Cat_flip/releases/latest)).
 
 | Sistema | Paquete | Archivo |
 | --- | --- | --- |
-| Linux | AppImage | [CatFlip-1.6.3-x86_64.AppImage](https://github.com/lpardo303/Cat_flip/releases/download/v1.6.3/CatFlip-1.6.3-x86_64.AppImage) |
-| Linux | Flatpak bundle | [CatFlip-1.6.3.flatpak](https://github.com/lpardo303/Cat_flip/releases/download/v1.6.3/CatFlip-1.6.3.flatpak) |
-| Windows | `.exe` portable | [CatFlip-1.6.3-x64.exe](https://github.com/lpardo303/Cat_flip/releases/download/v1.6.3/CatFlip-1.6.3-x64.exe) |
+| Linux | AppImage | [CatFlip-1.6.4-x86_64.AppImage](https://github.com/lpardo303/Cat_flip/releases/download/v1.6.4/CatFlip-1.6.4-x86_64.AppImage) |
+| Linux | Flatpak bundle | [CatFlip-1.6.4.flatpak](https://github.com/lpardo303/Cat_flip/releases/download/v1.6.4/CatFlip-1.6.4.flatpak) |
+| Windows | `.exe` portable | [CatFlip-1.6.4-x64.exe](https://github.com/lpardo303/Cat_flip/releases/download/v1.6.4/CatFlip-1.6.4-x64.exe) |
 
 Cada paquete tiene su archivo de firma `.asc` y un `SHA256SUMS` en la misma
 release. También puedes ejecutar Cat_flip desde el código fuente (ver abajo).
@@ -44,18 +44,18 @@ release. También puedes ejecutar Cat_flip desde el código fuente (ver abajo).
 **Linux — AppImage:**
 
 ```bash
-chmod +x CatFlip-1.6.3-x86_64.AppImage
-./CatFlip-1.6.3-x86_64.AppImage
+chmod +x CatFlip-1.6.4-x86_64.AppImage
+./CatFlip-1.6.4-x86_64.AppImage
 ```
 
 **Linux — Flatpak:**
 
 ```bash
-flatpak install --user --bundle CatFlip-1.6.3.flatpak
+flatpak install --user --bundle CatFlip-1.6.4.flatpak
 flatpak run io.github.lpardo303.CatFlip
 ```
 
-**Windows:** doble clic en `CatFlip-1.6.3-x64.exe`.
+**Windows:** doble clic en `CatFlip-1.6.4-x64.exe`.
 
 La aplicación arranca un servidor local y abre `http://127.0.0.1:5050` en tu
 navegador por defecto.
@@ -80,9 +80,10 @@ usar `./launch.sh` (Bash/Zsh) o `./launch.fish`.
 
 * Cat_flip no tiene cuenta ni telemetría.
 * El servidor local solo escucha en `127.0.0.1:5050`.
-* Al arrancar, la app carga fuentes de Google Fonts y consulta a la API de
-  GitHub la última release. Esas peticiones no envían datos del usuario.
-* Las conexiones de red ocurren solo si tú las eliges: descargar una
+* Al arrancar, la app no hace ninguna conexión de red. Las fuentes van
+  incluidas en el paquete y la comprobación de versión solo se lanza al pulsar
+  **Buscar actualizaciones** en el pie.
+* Las conexiones de red ocurren solo si tú las eliges: buscar o descargar una
   actualización, leer o enviar a PostgreSQL, S3 o BigQuery, o abrir un enlace
   externo.
 * Los conectores demo (Snowflake, Webhook) son una simulación y no hacen

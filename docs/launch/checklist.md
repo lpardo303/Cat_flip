@@ -142,8 +142,10 @@ y cada comunidad tiene sus reglas de autopromoción; leerlas justo antes.
 
 ## Mensajes que no se deben enviar
 
-- No afirmar «100% local» ni «sin conexiones»: la app carga fuentes de Google
-  Fonts y consulta la última release en GitHub. Usar la frase precisa
+- No afirmar «100% local» sin matizar: la app no hace conexiones al arrancar
+  (fuentes incluidas y comprobación de versión manual), pero puede consultar
+  GitHub al pulsar «Buscar actualizaciones» y conectar a PostgreSQL, S3 o
+  BigQuery si el usuario lo elige. Usar la frase precisa
   (ver [objections.md](objections.md#privacy-and-network)).
 - No decir que es una alternativa oficial de Power Query ni mencionar a
   Microsoft como socio. Es independiente.

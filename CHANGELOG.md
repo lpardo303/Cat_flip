@@ -7,7 +7,24 @@ versionado semántico ([SemVer](https://semver.org/lang/es/)): la versión vive
 en `package.json` y las funciones nuevas van a **Sin publicar** hasta el
 siguiente corte.
 
-## [Sin publicar]
+## [1.6.4] — 2026-12-31
+
+### Añadido
+
+- **Guía de inicio:** botón visible **Probar con datos de ejemplo** en la
+  pantalla inicial, que carga el dataset de empleados y muestra tres recetas
+  guiadas de un clic (limpieza exprés, columna calculada y resumen por
+  departamento). Cada receta parte del mismo ejemplo, pasa por el modal con
+  dry-run y al aplicarse abre la pestaña Python para ver el código generado.
+
+### Cambiado
+
+- **Arranque sin conexiones de red:** las fuentes (Plus Jakarta Sans, Space
+  Mono y JetBrains Mono) se incluyen en el paquete en `static/fonts/` con sus
+  licencias OFL, y el HTML ya no carga Google Fonts. La comprobación de versión
+  pasa a ser manual con el botón **Buscar actualizaciones** del pie;
+  `/version/check` y la actualización automática siguen disponibles solo cuando
+  el usuario los pulsa.
 
 ### Arreglados
 
@@ -37,7 +54,13 @@ siguiente corte.
   `tests/test_modals_ui.py` y `tests/test_sampling.py`.
 - Nuevo `tests/test_recipe_parity.py` con 63 casos que cubren las 25
   operaciones, sus casos raros y una ejecución completa del `.py` exportado.
-- Suite completa: 1257 pruebas pasan y 11 se saltan (conectores en vivo).
+- Nuevas pruebas de arranque sin red, fuentes locales y botón manual de
+  actualizaciones en `tests/test_privacidad_arranque.py`; el smoke de paquetes
+  verifica que los `.woff2` locales viajan dentro del paquete.
+- Nuevas pruebas de la guía de inicio en `tests/test_onboarding_guias.py`:
+  botón visible, tres recetas y ejecución real de cada una sobre el dataset
+  demo de empleados.
+- Suite completa: 1266 pruebas pasan y 11 se saltan (conectores en vivo).
 
 ### Documentación
 
@@ -1228,7 +1251,7 @@ diagnóstico y CI de accesibilidad.
   escritorio — sustituido por el diálogo nativo de archivo.
 - Auto-mapeo de fechas: `dayfirst` mal inferido para días ISO > 12.
 
-[Sin publicar]: https://github.com/lpardo303/Cat_flip/compare/v1.6.3...HEAD
+[1.6.4]: https://github.com/lpardo303/Cat_flip/compare/v1.6.3...v1.6.4
 [1.6.3]: https://github.com/lpardo303/Cat_flip/compare/v1.6.2...v1.6.3
 [1.6.2]: https://github.com/lpardo303/Cat_flip/compare/v1.6.1...v1.6.2
 [1.6.1]: https://github.com/lpardo303/Cat_flip/compare/v1.6.0...v1.6.1

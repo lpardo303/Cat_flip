@@ -42,8 +42,8 @@ the browser-based UI. Feedback on what is missing is welcome.
 
 - *Is it really local?* Data is processed on your machine and stays there
   unless you export it or send it to a destination you configure. The app
-  loads fonts from Google Fonts and asks the GitHub API for the latest release
-  on start; neither request sends user data. No telemetry, no account.
+  makes no network connections on start: fonts are bundled and the version
+  check is manual from the footer. No telemetry, no account.
 - *How is it different from Power Query?* Power Query lives inside Excel and
   Power BI and writes M; Cat_flip is an independent Linux/Windows app that
   writes pandas code. Not an Excel add-in and not affiliated with Microsoft.

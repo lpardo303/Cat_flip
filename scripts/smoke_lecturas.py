@@ -22,6 +22,7 @@ Sale 1 con el error exacto si algo falla.
 import argparse
 import json
 import os
+import re
 import sys
 import urllib.error
 import urllib.request
@@ -106,9 +107,45 @@ def _get_css(base, ruta):
             )
     except urllib.error.HTTPError as error:
         raise SystemExit(
-            f"✘ {ruta}: HTTP {error.code} — el bundle no trae themes/themes "
-            "(revisa el `datas` de themes en el .spec)"
+            f"✘ {ruta}: HTTP {error.code} — falta el recurso en el bundle "
+            "(revisa los `datas` del .spec)"
         )
+
+
+def _get_bytes(base, ruta):
+    peticion = urllib.request.Request(f"{base}{ruta}", headers=_auth_headers())
+    with urllib.request.urlopen(peticion, timeout=30) as respuesta:
+        return respuesta.read()
+
+
+def _comprobar_fuentes_locales(base):
+    """Fuentes locales: sin Google Fonts y con todos los woff2 servidos.
+
+    Si falta `static/fonts` en el bundle, la página cae a fuentes del sistema
+    (parece funcionar) o intenta salir a Google Fonts. Este check exige el CSS
+    local, sus URLs relativas y que cada woff2 viaje de verdad.
+    """
+    html = _get(base, "/")
+    if "fonts.googleapis.com" in html or "fonts.gstatic.com" in html:
+        raise SystemExit("✘ la página apunta a Google Fonts: faltan las fuentes locales")
+    if "/static/fonts/fonts.css" not in html:
+        raise SystemExit("✘ la página no enlaza /static/fonts/fonts.css")
+    tipo, css = _get_css(base, "/static/fonts/fonts.css")
+    if "text/css" not in tipo:
+        raise SystemExit(f"✘ /static/fonts/fonts.css servido como «{tipo}», no text/css")
+    if "fonts.googleapis" in css or "fonts.gstatic" in css:
+        raise SystemExit("✘ fonts.css todavía apunta a Google Fonts")
+    urls = sorted(set(re.findall(r"url\(([^)]+)\)", css)))
+    if len(urls) < 8:
+        raise SystemExit(f"✘ fonts.css declara solo {len(urls)} fuentes woff2; faltan subconjuntos")
+    for url in urls:
+        nombre = url.strip().strip("'\"")
+        if nombre.startswith(("http://", "https://", "//", "/")):
+            raise SystemExit(f"✘ fonts.css debe usar rutas relativas locales: {nombre}")
+        datos = _get_bytes(base, f"/static/fonts/{nombre}")
+        if not datos.startswith(b"wOF2") or len(datos) < 1000:
+            raise SystemExit(f"✘ /static/fonts/{nombre} no es un woff2 válido ({len(datos)} bytes)")
+    print(f"✅ fuentes locales: {len(urls)} woff2 servidos sin Google Fonts")
 
 
 def _comprobar_temas(base):
@@ -154,6 +191,9 @@ def main():
         raise SystemExit("✘ la página no inyecta window.CATFLIP_FORMATS")
     print(f"✅ página con los {len(formats.READ_EXTS)} formatos")
 
+    # 1b) Fuentes incluidas en el paquete: sin peticiones a Google Fonts.
+    _comprobar_fuentes_locales(base)
+
     # 2) Cada fixture real tiene que leerse con el binario.
     for nombre, columnas, filas in CASOS:
         ruta = FIXTURES / nombre
@@ -180,7 +220,7 @@ def main():
     # 4) Temas (Aurora y Solar), libres para todos: manifiesto y CSS real.
     _comprobar_temas(base)
 
-    checks = 3 + len(CASOS) + 1 + len(themes.THEMES)
+    checks = 4 + len(CASOS) + 1 + len(themes.THEMES)
     print(f"\n{checks} comprobaciones OK contra {base}")
 
 

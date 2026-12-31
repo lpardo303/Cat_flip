@@ -2587,11 +2587,12 @@ def _cached_release():
 
 @app.route("/version/check", methods=["GET"])
 def version_check():
-    """Aviso de versión nueva: última release de GitHub vs `package.json`.
+    """Comprobación manual de versión: última release de GitHub vs `package.json`.
 
-    `update_available` solo es True si la release es interpretably más
-    nueva; `checked=False` significa que GitHub no se pudo consultar (sin
-    red, rate limit…). El front, en cualquier otro caso, no pinta nada.
+    La llama el botón «Buscar actualizaciones» del pie; al arrancar la app no
+    se hace ninguna petición. `update_available` solo es True si la release es
+    interpretablemente más nueva; `checked=False` significa que GitHub no se
+    pudo consultar (sin red, rate limit…).
 
     `?dismissed=<tag>` es la versión que el usuario ya descartó (la
     guarda el front en localStorage): el aviso no vuelve a aparecer

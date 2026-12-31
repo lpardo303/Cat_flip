@@ -85,9 +85,9 @@ formats you would add next.
 
 **Is my data sent anywhere?** No. Data is processed on your machine and only
 leaves when you export it or send it to an external destination you configure.
-The app loads fonts from Google Fonts and asks the GitHub API for the latest
-release on start; neither request sends user data. There is no telemetry and
-no account.
+The app makes no network connections on start: fonts are bundled and the
+GitHub version check only runs when you press **Check for updates** in the
+footer. There is no telemetry and no account.
 
 **How is this different from Power Query?** Power Query is Microsoft's engine
 inside Excel and Power BI, and it writes M. Cat_flip is an independent desktop

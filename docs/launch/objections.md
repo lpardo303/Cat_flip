@@ -10,50 +10,51 @@ twice in one thread.
 **«You say local, but the app uses the network. Is it really local?»**
 
 > The data is processed on your machine and stays there unless you export it or
-> send it to an external destination you configure. The app does make two
-> automatic requests at start: it loads fonts from Google Fonts, and about 2
-> seconds after the page loads it asks the GitHub API for the latest release.
-> Neither request sends user data. There is no telemetry and no account.
+> send it to an external destination you configure. On start the app makes no
+> network connections: fonts are bundled in the package, and the version check
+> only runs when you press **Check for updates** in the footer. There is no
+> telemetry and no account.
 >
 > Full list with the code paths: `docs/REFERENCIA_TECNICA.md` (section
 > «Privacidad y conexiones de red»). Source files:
-> `templates/index.html`, `static/js/app.js`, `app.py` (`/version/check`),
-> `updater.py`.
+> `templates/index.html`, `static/fonts/`, `static/js/app.js`, `app.py`
+> (`/version/check`), `updater.py`.
 
 **«Can I use it offline?»**
 
-> Yes, for local files. Without a network connection the update check fails
-> silently and no notice is shown. The app does not require an account or a
-> login. Optional connectors (PostgreSQL, S3, BigQuery) need a network
-> connection to the server you configure.
+> Yes, for local files. Fonts are in the package, and the manual update check
+> reports that it could not check if there is no network. The app does not
+> require an account or a login. Optional connectors (PostgreSQL, S3,
+> BigQuery) need a network connection to the server you configure.
 
 **«Does it send my data anywhere without asking?»**
 
-> No. The only automatic requests are the Google Fonts files and the version
-> check (HTTP GET with a `CatFlip/<version>` user agent). Exporting to
-> PostgreSQL, S3, or BigQuery only happens when you fill in the connection
-> form and press the export button. The Snowflake and Webhook connectors in
-> the UI are a demo: they simulate the send and make no network requests.
+> No. The app makes no automatic network requests. The manual update check is
+> an HTTP GET to GitHub with a `CatFlip/<version>` user agent, only when you
+> press the button. Exporting to PostgreSQL, S3, or BigQuery only happens when
+> you fill in the connection form and press the export button. The Snowflake
+> and Webhook connectors in the UI are a demo: they simulate the send and make
+> no network requests.
 
 **«Why does a desktop app connect to Google Fonts?»**
 
-> The web UI loads Plus Jakarta Sans, Space Mono, and JetBrains Mono from
-> Google Fonts in `templates/index.html`. It does not send your data. An
-> offline, self-hosted font bundle would remove that request; it is a fair
-> feature request.
+> It no longer does. Plus Jakarta Sans, Space Mono, and JetBrains Mono are
+> bundled in `static/fonts/` with their OFL licenses, so the UI loads no
+> external fonts.
 
 **«Why does it check GitHub on start?»**
 
-> To show a notice when a newer release exists. `/version/check` calls
+> It does not check on start. The footer button **Check for updates** calls
+> `/version/check`, which requests
 > `api.github.com/repos/lpardo303/Cat_flip/releases/latest`, caches the result
 > for an hour, and times out after 4 seconds. Only the version notice uses it;
 > no dataset leaves the machine.
 
 **«Can I block the update check?»**
 
-> The check is best-effort and fails silently offline. Blocking
-> `api.github.com` for the app, or running it without network, disables the
-> notice. There is no setting in the UI for it yet.
+> There is nothing to block on start: the check only runs when you press
+> **Check for updates**. If you never press it, the app makes no network
+> requests. Offline, the manual check reports that it could not check.
 
 ## Compared with Power Query
 
@@ -127,7 +128,7 @@ twice in one thread.
 > Do not trust it blindly: verify the SHA-256 checksum and GPG signature, or
 > run it from source. The packages are built in CI, and the release page
 > lists the checksums for each asset. The demo connectors make no requests,
-> and the only automatic connections are documented in
+> and every network connection is documented in
 > `docs/REFERENCIA_TECNICA.md`.
 
 **«Do contributors keep their rights? Is there a CLA?»**

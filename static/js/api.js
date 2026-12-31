@@ -93,6 +93,7 @@ function handleUploadSuccess(data, name) {
     loadStats(); // refrescar diagnóstico en segundo plano
     loadCorrelations(); // heatmap de correlaciones al día
     loadBenchmark(); // barra de benchmark al día
+    if (typeof updateGuideForDataset === 'function') updateGuideForDataset(name);
 }
 
 async function uploadFile(file, sheet) {
@@ -102,14 +103,15 @@ async function uploadFile(file, sheet) {
     const res = await fetch('/upload', {method:'POST', body:fd});
     const data = await res.json();
     hideLoading();
-    if (data.error) { toast(data.error, 'error'); return; }
+    if (data.error) { toast(data.error, 'error'); return false; }
     handleUploadSuccess(data, file.name);
     toast(t('Archivo cargado: {rows} filas × {cols} columnas', { rows: data.data.shape[0], cols: data.data.shape[1] }));
     // Codificación no-utf8 detectada (latin-1/cp1252): solo entonces hay campo
     if (data.detected_encoding) {
       toast(t('Codificación detectada: {encoding}', { encoding: data.detected_encoding }), 'info');
     }
-  } catch(e) { hideLoading(); toast(t('Error al cargar el archivo'), 'error'); }
+    return true;
+  } catch(e) { hideLoading(); toast(t('Error al cargar el archivo'), 'error'); return false; }
 }
 
 // ── MULTI-FILE BATCH MERGE — consolidación de N archivos ────────────────

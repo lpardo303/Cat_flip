@@ -306,31 +306,54 @@ async function initThemes() {
 }
 initThemes();
 
-// Aviso de versión nueva: el servidor compara la última release de
-// GitHub con package.json y solo pinta el toast si hay algo más nuevo
-// (sin red, con rate limit o tag ilegible responde checked=false y aquí
-// no ocurre nada). Se lanza después del primer pintado para no competir
-// con los avisos de carga; el enlace abre la release en pestaña nueva.
-// La última versión DESCARTADA viaja como `?dismissed=` para que el
-// servidor suprima el aviso hasta que haya algo más nuevo que ella.
+// Aviso de versión nueva: comprobación MANUAL desde el botón del pie.
+// Al arrancar no se llama a GitHub ni a Google Fonts; el servidor solo
+// consulta la última release cuando el usuario pulsa «Buscar actualizaciones»
+// (sin red, con rate limit o tag ilegible responde checked=false y se avisa).
+// La última versión DESCARTADA viaja como `?dismissed=` en comprobaciones
+// no manuales para que el servidor suprima el aviso hasta algo más nuevo.
 const VERSION_DISMISS_KEY = 'catflip-version-dismissed';
+let versionChecking = false;
 
-async function checkNewVersion() {
-  let dismissed = '';
-  try { dismissed = localStorage.getItem(VERSION_DISMISS_KEY) || ''; } catch (e) {}
-  let data;
+async function checkNewVersion(manual = false) {
+  if (versionChecking) return;
+  versionChecking = true;
+  const btn = document.getElementById('version-check-btn');
+  if (btn) btn.disabled = true;
   try {
-    const qs = dismissed ? '?dismissed=' + encodeURIComponent(dismissed) : '';
-    const res = await fetch('/version/check' + qs);
-    if (!res.ok) return;
-    data = await res.json();
-  } catch (e) { return; }
-  if (!data || !data.update_available || !data.html_url) return;
-  const url = String(data.html_url);
-  if (!/^https?:\/\//.test(url)) return;  // el enlace se abre en el navegador del usuario
-  showVersionToast(String(data.latest || ''), url, data);
+    let dismissed = '';
+    if (!manual) {
+      try { dismissed = localStorage.getItem(VERSION_DISMISS_KEY) || ''; } catch (e) {}
+    }
+    let data;
+    try {
+      const qs = dismissed ? '?dismissed=' + encodeURIComponent(dismissed) : '';
+      const res = await fetch('/version/check' + qs);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      data = await res.json();
+    } catch (e) {
+      if (manual) toast(escapeHtml(t('No se pudo comprobar si hay una versión nueva.')), 'error', 8000);
+      return;
+    }
+    if (data && data.update_available && data.html_url) {
+      const url = String(data.html_url);
+      if (/^https?:\/\//.test(url)) {  // el enlace se abre en el navegador del usuario
+        showVersionToast(String(data.latest || ''), url, data);
+        return;
+      }
+    }
+    if (manual) {
+      if (data && data.checked) toast(t('Ya tienes la última versión.'), 'success', 6000);
+      else toast(escapeHtml(t('No se pudo comprobar si hay una versión nueva.')), 'error', 8000);
+    }
+  } finally {
+    versionChecking = false;
+    if (btn) btn.disabled = false;
+  }
 }
-setTimeout(checkNewVersion, 2000);
+
+const versionCheckBtn = document.getElementById('version-check-btn');
+if (versionCheckBtn) versionCheckBtn.addEventListener('click', () => checkNewVersion(true));
 
 // Toast propio con botón ×: cerrarlo DE VERDAD (no el auto-cierre a los
 // 15 s) guarda la versión en localStorage — el aviso no vuelve a aparecer
@@ -339,8 +362,11 @@ setTimeout(checkNewVersion, 2000);
 // mostrarlo.
 function showVersionToast(latest, url, data) {
   const info = data || {};
+  const oldToast = document.getElementById('version-toast');
+  if (oldToast) oldToast.remove();
   const toastEl = document.createElement('div');
   toastEl.className = 'toast info';
+  toastEl.id = 'version-toast';
   const ico = document.createElement('span');
   ico.innerHTML = icon('info');
   const body = document.createElement('span');

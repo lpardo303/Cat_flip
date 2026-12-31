@@ -25,7 +25,7 @@ Highlights:
 - Optional PostgreSQL, Amazon S3, and Google BigQuery connectors for import and export. Optional local CLI and MCP server.
 - Multi-file merge that combines several CSV, TSV, Excel, Parquet, or JSON files into one dataset with dynamic or template mode.
 
-Cat_flip has no account and no telemetry. On start, the app loads web fonts and checks the latest release. Your data stays on your computer and leaves it only when you export it or send it to a destination you configure.
+Cat_flip has no account and no telemetry. On start, the app makes no network connections: fonts are bundled and the version check is manual from the footer. Your data stays on your computer and leaves it only when you export it or send it to a destination you configure.
 
 **Categories:** Data Management, ETL, Data Analysis, Developer Tools
 

@@ -200,7 +200,7 @@ aparecer, hay que reactivarlo en la pestaña Actions.
   Flatpak y `.exe` (delega en `scripts/smoke_lecturas.py` y
   `scripts/smoke_version_check.sh`): arranca el artefacto real, lee los
   fixtures versionados —CSV/TSV/XLSX/XLS/XLSB/ODS/Parquet/JSON—, comprueba
-  `/get_sheets`, `/themes` y `/version/check`. Antes cada job tenía su
+  `/get_sheets`, `/themes`, `/static/fonts/fonts.css` y `/version/check`. Antes cada job tenía su
   copia del smoke y solo el `.exe` comprobaba lecturas; el AppImage y el
   Flatpak se conformaban con que `/` respondiera.
 - **El smoke mira el peso y lo que viaja dentro** (`scripts/auditar_bundle.py`,
@@ -515,7 +515,7 @@ silenciosos.
 
 ## Auto-update integrado
 
-Al arrancar, la app consulta la última release de GitHub (`GET /version/check`)
+Al pulsar **Buscar actualizaciones** en el pie, la app consulta la última release de GitHub (`GET /version/check`)
 y, si es más nueva que `package.json`, muestra un aviso con el enlace a la
 release y el botón **Actualizar** cuando el formato puede hacerlo solo
 (`POST /update/install`). La lógica vive en `updater.py`:

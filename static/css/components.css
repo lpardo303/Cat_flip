@@ -602,11 +602,15 @@
     border: 1px solid var(--border);
     background: var(--bg-input);
     color: var(--text);
+    font-family: inherit;
+    font-size: inherit;
     font-weight: 700;
     text-decoration: none;
+    cursor: pointer;
     transition: border-color 0.15s ease, color 0.15s ease;
   }
   .app-footer .footer-btn:hover { border-color: var(--accent); color: var(--accent-text); }
+  .app-footer .footer-btn:disabled { opacity: 0.6; cursor: wait; }
   .app-footer .footer-btn:focus-visible, .app-footer .footer-link:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
@@ -1093,6 +1097,109 @@
     gap: 0.75rem;
     flex-wrap: wrap;
     justify-content: center;
+  }
+
+  /* ── GUÍA DE INICIO (datos de ejemplo + recetas) ────────── */
+  .guide-panel {
+    margin: 0.75rem 1rem 0;
+    padding: 0.9rem 1rem;
+    border: 1px solid var(--accent-glow);
+    border-radius: var(--radius);
+    background: var(--accent-subtle);
+  }
+  .guide-panel[hidden] { display: none; }
+  .guide-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 0.65rem;
+  }
+  .guide-kicker {
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent-text);
+  }
+  .guide-head h3 {
+    margin-top: 0.15rem;
+    font-family: var(--font-mono);
+    font-size: 0.95rem;
+    color: var(--text);
+  }
+  .guide-head p {
+    margin-top: 0.2rem;
+    max-width: 640px;
+    font-size: 0.74rem;
+    line-height: 1.45;
+    color: var(--text2);
+  }
+  .guide-close {
+    width: 26px;
+    height: 26px;
+    flex-shrink: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-tag);
+    background: var(--surface);
+    color: var(--text2);
+    font-size: 1rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .guide-close:hover, .guide-close:focus-visible {
+    border-color: var(--accent);
+    color: var(--accent-text);
+  }
+  .guide-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.6rem;
+  }
+  .guide-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+    text-align: left;
+    padding: 0.7rem 0.75rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius2);
+    color: var(--text);
+    font-family: var(--font-ui);
+    cursor: pointer;
+    transition: all 0.18s ease;
+  }
+  .guide-card:hover, .guide-card:focus-visible {
+    border-color: var(--accent);
+    background: var(--surface2);
+    box-shadow: var(--shadow-glass-hover);
+    transform: translateY(-2px);
+  }
+  .guide-num {
+    padding: 0.05rem 0.35rem;
+    border: 1px solid var(--accent-glow);
+    border-radius: var(--radius-tag);
+    background: var(--accent-subtle);
+    color: var(--accent-text);
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    font-weight: 700;
+  }
+  .guide-card-title { font-size: 0.78rem; font-weight: 700; color: var(--text); }
+  .guide-card-desc { font-size: 0.69rem; line-height: 1.4; color: var(--text2); }
+  .guide-card-cta {
+    margin-top: auto;
+    padding-top: 0.25rem;
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    font-weight: 700;
+    color: var(--accent-text);
+  }
+  @media (max-width: 760px) {
+    .guide-grid { grid-template-columns: 1fr; }
   }
 
   /* ── STATS GRID ────────────────────────────────────────── */

@@ -40,8 +40,8 @@ taking a look!
 
 - *Is my data sent to a cloud?* No. Data is processed on your machine and only
   leaves when you export or send it to a destination you configure. There is
-  no account and no telemetry; the only automatic requests are fonts from
-  Google Fonts and a release check on GitHub, which send no user data.
+  no account and no telemetry. The app makes no network connections on start:
+  fonts are bundled and the version check is manual from the footer.
 - *Is it a Power Query add-in?* No. Power Query runs inside Excel and Power BI
   and writes M. Cat_flip is an independent Linux/Windows app that writes
   pandas code. It is not affiliated with Microsoft.

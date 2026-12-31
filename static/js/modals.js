@@ -779,11 +779,102 @@ function closeDatasetPicker() {
   if (overlay) overlay.classList.remove('open');
 }
 
-function loadDemoDataset(i) {
+// ── GUÍA DE INICIO — datos de ejemplo + 3 recetas guiadas ─────────────
+// La guía solo se muestra con los datasets demo embebidos; al cargar un
+// archivo del usuario se oculta. Cada receta parte del mismo ejemplo para
+// que se pueda probar en cualquier orden sin depender del estado anterior.
+let guidedDismissed = false;
+
+const GUIDED_RECIPES = (() => {
+  const en = window.CATFLIP_LANG === 'en';
+  const dept = en ? 'Department' : 'Departamento';
+  const salary = en ? 'Salary' : 'Salario';
+  const annual = en ? 'Annual_Salary' : 'Salario_anual';
+  return [
+    {
+      id: 'limpieza',
+      file: 'guia_limpieza.catrecipe',
+      name: t('Limpieza exprés'),
+      recipe: {
+        version: 1,
+        steps: [
+          { op: 'trim', params: {} },
+          { op: 'drop_duplicates', params: {} },
+          { op: 'drop_nulls', params: {} },
+        ],
+      },
+    },
+    {
+      id: 'columna',
+      file: 'guia_columna_calculada.catrecipe',
+      name: t('Columna calculada'),
+      recipe: {
+        version: 1,
+        steps: [
+          {
+            op: 'calculated_column',
+            params: { name: annual, expression: salary + ' * 12' },
+          },
+        ],
+      },
+    },
+    {
+      id: 'grupo',
+      file: 'guia_resumen_departamento.catrecipe',
+      name: t('Resumen por departamento'),
+      recipe: {
+        version: 1,
+        steps: [
+          { op: 'drop_nulls', params: { columns: [dept], how: 'any' } },
+          { op: 'group_by', params: { by: [dept], column: salary, func: 'sum' } },
+        ],
+      },
+    },
+  ];
+})();
+
+function setGuidedPanelVisible(visible) {
+  const panel = document.getElementById('guide-panel');
+  if (!panel) return;
+  panel.hidden = !visible || guidedDismissed;
+}
+
+function updateGuideForDataset(name) {
+  const isDemo = typeof DEMO_DATASETS !== 'undefined'
+    && DEMO_DATASETS.some(d => d.file === name);
+  if (!isDemo) guidedDismissed = false;
+  setGuidedPanelVisible(isDemo);
+}
+
+function dismissGuide() {
+  guidedDismissed = true;
+  setGuidedPanelVisible(false);
+}
+
+async function loadDemoDataset(i) {
   const d = DEMO_DATASETS[i];
-  if (!d) return;
+  if (!d) return false;
   closeDatasetPicker();
-  uploadFile(new File([d.csv], d.file, { type: 'text/csv' }), 0);
+  return uploadFile(new File([d.csv], d.file, { type: 'text/csv' }), 0);
+}
+
+async function startGuidedDemo() {
+  guidedDismissed = false;
+  const ok = await loadDemoDataset(1);
+  if (!ok) return;
+  const panel = document.getElementById('guide-panel');
+  if (panel && typeof panel.scrollIntoView === 'function') {
+    panel.scrollIntoView({ block: 'nearest' });
+  }
+}
+
+async function runGuidedRecipe(index) {
+  const g = GUIDED_RECIPES[index];
+  if (!g) return;
+  guidedDismissed = false;
+  const ok = await loadDemoDataset(1);
+  if (!ok) return;
+  openExecPipeline(g.recipe, g.file, { showCode: true });
 }
 
 // Dropzone del picker: 1 archivo → flujo normal; VARIOS → consolidación batch
@@ -997,8 +1088,9 @@ let epFilename = '';      // nombre del archivo, para la consola
 let epRunning = false;    // animación en curso
 let epCancelled = false;  // abort de la animación en vuelo
 let epTimer = null;       // setTimeout de la animación
+let epShowCode = false;   // guía de inicio: abrir la pestaña Python al aplicar
 
-function openExecPipeline(recipe, filename) {
+function openExecPipeline(recipe, filename, opts) {
   if (!currentColumns.length) {
     toast(t('Carga un archivo antes de aplicar una receta'), 'info');
     return;
@@ -1007,6 +1099,7 @@ function openExecPipeline(recipe, filename) {
   epFilename = filename || t('receta') + '.catflip.json';
   epRunning = false;
   epCancelled = false;
+  epShowCode = !!(opts && opts.showCode);
   clearTimeout(epTimer);
 
   const fileEl = document.getElementById('ep-file');
@@ -1027,6 +1120,7 @@ function closeExecPipe() {
   epCancelled = true;
   epRunning = false;
   epRecipe = null;
+  epShowCode = false;
   clearTimeout(epTimer);
   const overlay = document.getElementById('execpipe-overlay');
   if (overlay) overlay.classList.remove('open');
@@ -1150,6 +1244,10 @@ async function epApply(preview) {
     );
     setEpStatus(t('Completado'), 'ep-ok');
     applyRecipeResult(data);
+    if (epShowCode) {
+      epShowCode = false;
+      if (typeof switchTab === 'function') switchTab('code');
+    }
   } catch (e) {
     if (!epCancelled) epFail(t('Error al aplicar la receta'));
   }

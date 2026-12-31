@@ -53,7 +53,7 @@ Pestaña **Python**: el código pandas que Cat_flip escribe en vivo mientras apl
 * 📊 **Dashboard (prototipo):** pestaña *Dashboard* con [Perspective](https://perspective.dev/) local (WASM vendorizado en `static/vendor`, sin CDN ni red). `GET /dashboard/data` entrega el dataframe vigente en Arrow IPC y `<perspective-viewer>` permite pivotar, filtrar, ordenar y cambiar entre tabla, barras, líneas y más; la vista arranca con barras agrupadas por la primera columna categórica y suma de la primera numérica, se refresca al aplicar operaciones/deshacer/rehacer/recetas sin perder la configuración si el esquema no cambia, e incluye *Restablecer vista* y *Recargar*. Carga perezosa: los assets solo se importan al abrir la pestaña.
 * 🛡️ **Validación de esquema:** Define reglas por columna — **no-nulo**, **único**, **regex** y **rango** (mín/máx inclusivo) — y Cat_flip pinta de rojo las celdas que las incumplen con el motivo en el tooltip, con badge de conteo y resumen por columna. Solo marcan: nunca tocan los datos ni entran en la receta, se revalidan solas tras cada operación/deshacer y se limpian al cargar otro archivo. Además son una **compuerta de calidad**: con violaciones activas, la exportación y el envío a destino se bloquean con un reporte (conteo por columna/regla y muestra de celdas) y opción de continuar bajo aviso.
 * 📊 **Perfilado de Datos:** Diagnóstico estadístico instantáneo de tus columnas (nulos, valores únicos, mínimos, máximos) y **heatmap de correlaciones de Pearson** entre columnas numéricas — teal para positivas, rojo para negativas, celdas sin variación como «—» — con refresco automático tras cada operación.
-* 💻 **Privacidad:** los datos se procesan en tu equipo (en memoria RAM) y solo salen si los exportas o los envías a un destino externo que configures. La app no tiene telemetría. Lista completa de conexiones en [Privacidad y conexiones de red](#-privacidad-y-conexiones-de-red).
+* 💻 **Privacidad:** los datos se procesan en tu equipo (en memoria RAM) y solo salen si los exportas o los envías a un destino externo que configures. La app no hace conexiones al arrancar ni tiene telemetría. Lista completa de conexiones en [Privacidad y conexiones de red](#-privacidad-y-conexiones-de-red).
 
 ## 🚀 Instalación y Uso
 
@@ -163,7 +163,7 @@ packaging/flatpak/build.sh    # dist/flatpak/repo (ostree firmado) + CatFlip-<ve
 
 Ambos formatos envuelven el mismo binario congelado de PyInstaller y, al arrancar, **abren tu navegador por defecto** en `http://127.0.0.1:5050` (con `CATFLIP_NO_BROWSER=1` no lo hacen). Requisitos, verificación de firmas, instalación y las decisiones técnicas (runtime 26.08, SDK a nivel de sistema) están en **[packaging/README.md](../packaging/README.md)**.
 
-**Auto-update:** unos 2 s después de cargar la página, la app consulta la última release de GitHub (`GET https://api.github.com/repos/lpardo303/Cat_flip/releases/latest`, con `User-Agent: CatFlip/<versión>`, timeout de 4 s y caché de 1 h) y, si hay una versión más nueva, muestra un aviso con **Actualizar** (AppImage y `.exe`) o las instrucciones para hacerlo desde fuera (Flatpak: `flatpak update io.github.lpardo303.CatFlip`). Esa consulta no envía datos del usuario; sin red, falla en silencio. La descarga del paquete sale de `github.com` solo cuando el usuario pulsa **Actualizar**, y se verifica con el SHA-256 publicado en la release antes de instalar; en AppImage reemplaza el fichero de forma atómica y en Windows deja un actualizador que espera a que cierres la app, cambia el ejecutable y relanza la nueva versión. El Flatpak nunca se auto-reemplaza desde dentro del sandbox.
+**Auto-update (manual):** al pulsar **Buscar actualizaciones** en el pie, la app consulta la última release de GitHub (`GET https://api.github.com/repos/lpardo303/Cat_flip/releases/latest`, con `User-Agent: CatFlip/<versión>`, timeout de 4 s y caché de 1 h) y, si hay una versión más nueva, muestra un aviso con **Actualizar** (AppImage y `.exe`) o las instrucciones para hacerlo desde fuera (Flatpak: `flatpak update io.github.lpardo303.CatFlip`). Esa consulta no envía datos del usuario; sin red, el aviso indica que no se pudo comprobar. La descarga del paquete sale de `github.com` solo cuando el usuario pulsa **Actualizar**, y se verifica con el SHA-256 publicado en la release antes de instalar; en AppImage reemplaza el fichero de forma atómica y en Windows deja un actualizador que espera a que cierres la app, cambia el ejecutable y relanza la nueva versión. El Flatpak nunca se auto-reemplaza desde dentro del sandbox.
 
 ## 🧪 Tests
 
@@ -178,7 +178,7 @@ pytest tests/ --cov=app --cov=operations --cov=cli --cov-report=term-missing --c
 
 Los tests originales siguen siendo unittest y también corren con `python -m unittest discover -s tests`.
 
-El workflow de CI (`.github/workflows/ci.yml`) ejecuta la suite con el gate de cobertura y añade `node --check` sobre los 6 módulos de `static/js/` en cada push/PR a `main`. Un job (**windows-exe**, `windows-latest`) construye el `.exe` sin firmar con el spec de PyInstaller y le sube los fixtures reales con `scripts/smoke_package.sh windows --version-check-una-llamada`, el mismo script que usan los bundles de Linux: es lo único que detecta que el paquete perdió `formats.py`, `python_calamine` o las plantillas, porque el venv nunca los necesitaría. El smoke vive en `scripts/smoke_lecturas.py` y sirve también contra el binario de Linux; los tres paquetes del release (AppImage, Flatpak y `.exe`) pasan ese mismo smoke con `scripts/smoke_package.sh` **antes** de firmarse. En cada PR, un job **linux-bundles** construye el AppImage y el Flatpak sin firmar (un solo runner, el binario congelado se construye una vez) y les pasa ese mismo smoke con `--version-check-una-llamada`: **una** petición a `/version/check` que exige `checked:true`, sin el backoff de 305 s por intento del tag. Así una regresión de CAs —sin almacén de CAs el bundle no habla HTTPS con api.github.com— se ve en el PR. Si `checked:false`, el script consulta `/rate_limit` (no consume cuota) para no fallar por un límite ajeno al bundle. Ese job se salta cuando el diff no toca nada que acabe dentro del bundle —solo documentación, tests o metadatos—, y ante la duda construye. Un segundo job (**axe**) levanta la app, la abre con Playwright y ejecuta [axe-core](https://github.com/dequelabs/axe-core) (WCAG 2.0 A/AA) en 26 corridas: la página base en modo Automático con el sistema en oscuro (`prefers-color-scheme`, perfil sin localStorage); tema claro/oscuro explícitos sobre 10 superficies — página base, los modales *Receta desde CSV*, *Biblioteca de recetas*, *Multi-File Batch Merge*, conectores demo, origen real y *Validación de esquema*, la pestaña Diagnóstico con el heatmap, el panel del selector de tema abierto y la pestaña Dashboard con Perspective local y un CSV cargado —; y las 4 paletas extra (**Aurora**, **Solar**, **Aurora oscuro** y **Solar oscuro**), comprobando en cada una su paleta real aplicada; además verifica que el cambio en vivo del sistema re-aplica el tema. Si hay violaciones o fallos el job falla y sube `violations.json` como artefacto. Para correrlo localmente (con la app en `127.0.0.1:5050`):
+El workflow de CI (`.github/workflows/ci.yml`) ejecuta la suite con el gate de cobertura y añade `node --check` sobre los 6 módulos de `static/js/` en cada push/PR a `main`. Un job (**windows-exe**, `windows-latest`) construye el `.exe` sin firmar con el spec de PyInstaller y le sube los fixtures reales con `scripts/smoke_package.sh windows --version-check-una-llamada`, el mismo script que usan los bundles de Linux: es lo único que detecta que el paquete perdió `formats.py`, `python_calamine`, las plantillas o las fuentes locales, porque el venv nunca los necesitaría. El smoke vive en `scripts/smoke_lecturas.py` y sirve también contra el binario de Linux; los tres paquetes del release (AppImage, Flatpak y `.exe`) pasan ese mismo smoke con `scripts/smoke_package.sh` **antes** de firmarse. En cada PR, un job **linux-bundles** construye el AppImage y el Flatpak sin firmar (un solo runner, el binario congelado se construye una vez) y les pasa ese mismo smoke con `--version-check-una-llamada`: **una** petición a `/version/check` que exige `checked:true`, sin el backoff de 305 s por intento del tag. Así una regresión de CAs —sin almacén de CAs el bundle no habla HTTPS con api.github.com— se ve en el PR. Si `checked:false`, el script consulta `/rate_limit` (no consume cuota) para no fallar por un límite ajeno al bundle. Ese job se salta cuando el diff no toca nada que acabe dentro del bundle —solo documentación, tests o metadatos—, y ante la duda construye. Un segundo job (**axe**) levanta la app, la abre con Playwright y ejecuta [axe-core](https://github.com/dequelabs/axe-core) (WCAG 2.0 A/AA) en 26 corridas: la página base en modo Automático con el sistema en oscuro (`prefers-color-scheme`, perfil sin localStorage); tema claro/oscuro explícitos sobre 10 superficies — página base, los modales *Receta desde CSV*, *Biblioteca de recetas*, *Multi-File Batch Merge*, conectores demo, origen real y *Validación de esquema*, la pestaña Diagnóstico con el heatmap, el panel del selector de tema abierto y la pestaña Dashboard con Perspective local y un CSV cargado —; y las 4 paletas extra (**Aurora**, **Solar**, **Aurora oscuro** y **Solar oscuro**), comprobando en cada una su paleta real aplicada; además verifica que el cambio en vivo del sistema re-aplica el tema. Si hay violaciones o fallos el job falla y sube `violations.json` como artefacto. Para correrlo localmente (con la app en `127.0.0.1:5050`):
 
 ```bash
 npm ci && npx playwright install chromium
@@ -200,18 +200,23 @@ El servidor de la app escucha solo en `127.0.0.1:5050` y las recetas se guardan
 en un JSON local (`~/.catflip/recipes.json`). Estas son todas las conexiones
 de red, comprobadas en el código:
 
-**Automáticas (sin datos del usuario):**
+**Al arrancar: ninguna.**
 
-* **Google Fonts:** `templates/index.html` carga la hoja de estilos de
-  `fonts.googleapis.com` y las fuentes de `fonts.gstatic.com` al abrir la app.
-* **GitHub (aviso de versión):** unos 2 s después de cargar la página,
-  `static/js/app.js` llama a `/version/check`, y `app.py` hace `GET` a
-  `https://api.github.com/repos/lpardo303/Cat_flip/releases/latest` con
-  `User-Agent: CatFlip/<versión>` (timeout 4 s, caché de 1 h). Solo envía esa
-  petición; no manda datos del usuario.
+* **Fuentes locales:** `templates/index.html` enlaza `static/fonts/fonts.css` y
+  los ficheros `.woff2` se sirven desde el propio servidor local
+  (`static/fonts/`), junto con sus licencias OFL. No se pide nada a Google
+  Fonts.
+* **Sin comprobación automática de versión:** al cargar la página no se llama a
+  GitHub. El botón **Buscar actualizaciones** del pie es el único que lanza la
+  comprobación.
 
 **Solo si el usuario las elige:**
 
+* **Buscar actualizaciones:** al pulsar el botón del pie, `static/js/app.js`
+  llama a `/version/check` y `app.py` hace `GET` a
+  `https://api.github.com/repos/lpardo303/Cat_flip/releases/latest` con
+  `User-Agent: CatFlip/<versión>` (timeout 4 s, caché de 1 h). Solo envía esa
+  petición; no manda datos del usuario.
 * **Actualizar:** el botón **Actualizar** llama a `/update/install`; `updater.py`
   descarga el paquete de la release desde `github.com` por HTTPS, verifica el
   SHA-256 y reemplaza el AppImage o el `.exe` (Flatpak y código fuente solo
