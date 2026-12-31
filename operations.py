@@ -35,8 +35,14 @@ def _normalize_nulls(series):
     return series
 
 
+def _py(value):
+    """Literal Python seguro para nombres y valores dentro del código generado."""
+    return repr(str(value))
+
+
 def _null_code(col):
-    return (f"df['{col}'] = df['{col}'].replace(r'{_NUL_REGEX}', float('nan'), regex=True)"
+    c = _py(col)
+    return (f"df[{c}] = df[{c}].replace(r'{_NUL_REGEX}', float('nan'), regex=True)"
             "  # vacíos/'nan' → nulo real (Bug 4)")
 
 
@@ -68,8 +74,8 @@ def op_unpivot(df, params):
     df = df.melt(id_vars=id_cols, var_name=var_name, value_name=value_name)
     code = (f"df = df.melt(\n"
             f"    id_vars={id_cols},\n"
-            f"    var_name='{var_name}',\n"
-            f"    value_name='{value_name}'\n"
+            f"    var_name={_py(var_name)},\n"
+            f"    value_name={_py(value_name)}\n"
             f")")
     return df, code
 
@@ -81,9 +87,9 @@ def op_pivot(df, params):
     df = df.pivot_table(index=index, columns=columns, values=values, aggfunc="sum").reset_index()
     df.columns = [str(c) for c in df.columns]
     code = (f"df = df.pivot_table(\n"
-            f"    index='{index}',\n"
-            f"    columns='{columns}',\n"
-            f"    values='{values}',\n"
+            f"    index={_py(index)},\n"
+            f"    columns={_py(columns)},\n"
+            f"    values={_py(values)},\n"
             f"    aggfunc='sum'\n"
             f").reset_index()")
     return df, code
@@ -100,9 +106,9 @@ def op_split_column(df, params):
     new_col_names = [f"{col_prefix}_{i+1}" for i in range(split_df.shape[1])]
     for i, name in enumerate(new_col_names):
         df[name] = _normalize_nulls(split_df[i])
-    code_lines = [f"split_df = df['{col}'].str.split('{delimiter}', n={max_split}, expand=True)"]
+    code_lines = [f"split_df = df[{_py(col)}].str.split({_py(delimiter)}, n={max_split}, expand=True)"]
     for i, name in enumerate(new_col_names):
-        code_lines.append(f"df['{name}'] = split_df[{i}]")
+        code_lines.append(f"df[{_py(name)}] = split_df[{i}]")
         code_lines.append(_null_code(name))
     return df, "\n".join(code_lines)
 
@@ -118,9 +124,12 @@ def op_split_to_rows(df, params):
         df[col] = df[col].str.strip()
     df[col] = _normalize_nulls(df[col])
     after = len(df)
-    code = (f"df['{col}'] = df['{col}'].astype(str).str.split('{delimiter}')\n"
-            f"df = df.explode('{col}').reset_index(drop=True)\n"
-            f"df['{col}'] = df['{col}'].str.strip()  # generó {after - before} filas nuevas\n"
+    c, d = _py(col), _py(delimiter)
+    strip_line = f"df[{c}] = df[{c}].str.strip()\n" if strip else ""
+    code = (f"df[{c}] = df[{c}].astype(str).str.split({d})\n"
+            f"df = df.explode({c}).reset_index(drop=True)\n"
+            f"{strip_line}"
+            f"# generó {after - before} filas nuevas\n"
             f"{_null_code(col)}")
     return df, code
 
@@ -158,14 +167,16 @@ def op_drop_duplicates(df, params):
 
 def op_drop_rows(df, params):
     position = params.get("position", "top")   # "top" | "bottom"
-    n = int(params.get("n", 1))
+    n = max(0, int(params.get("n", 1)))
     before = len(df)
     if position == "top":
         df = df.iloc[n:].reset_index(drop=True)
+        code = f"df = df.iloc[{n}:].reset_index(drop=True)"
     else:
-        df = df.iloc[:-n].reset_index(drop=True)
+        df = df.iloc[:max(len(df) - n, 0)].reset_index(drop=True)
+        code = f"df = df.iloc[:max(len(df) - {n}, 0)].reset_index(drop=True)"
     removed = before - len(df)
-    code = f"df = df.iloc[{':-' + str(n) if position == 'bottom' else str(n) + ':'}].reset_index(drop=True)  # {removed} filas eliminadas desde el {'inicio' if position == 'top' else 'final'}"
+    code += f"  # {removed} filas eliminadas desde el {'inicio' if position == 'top' else 'final'}"
     return df, code
 
 
@@ -198,7 +209,8 @@ def op_change_case(df, params):
     case = params.get("case", "lower")
     fn = {"lower": "lower", "upper": "upper", "title": "title", "capitalize": "capitalize"}.get(case, "lower")
     df[col] = _normalize_nulls(getattr(df[col].astype(str).str, fn)())
-    code = f"df['{col}'] = df['{col}'].astype(str).str.{fn}()\n{_null_code(col)}"
+    c = _py(col)
+    code = f"df[{c}] = df[{c}].astype(str).str.{fn}()\n{_null_code(col)}"
     return df, code
 
 
@@ -207,7 +219,8 @@ def op_replace(df, params):
     old_val = params.get("old_value", "")
     new_val = params.get("new_value", "")
     df[col] = _normalize_nulls(df[col].astype(str).str.replace(old_val, new_val, regex=False))
-    code = (f"df['{col}'] = df['{col}'].astype(str).str.replace('{old_val}', '{new_val}', regex=False)\n"
+    c = _py(col)
+    code = (f"df[{c}] = df[{c}].astype(str).str.replace({_py(old_val)}, {_py(new_val)}, regex=False)\n"
             f"{_null_code(col)}")
     return df, code
 
@@ -216,14 +229,14 @@ def op_rename_column(df, params):
     old_name = params.get("old_name")
     new_name = params.get("new_name")
     df = df.rename(columns={old_name: new_name})
-    code = f"df = df.rename(columns={{'{old_name}': '{new_name}'}})"
+    code = f"df = df.rename(columns={{{_py(old_name)}: {_py(new_name)}}})"
     return df, code
 
 
 def op_drop_column(df, params):
     col = params.get("column")
     df = df.drop(columns=[col])
-    code = f"df = df.drop(columns=['{col}'])"
+    code = f"df = df.drop(columns=[{_py(col)}])"
     return df, code
 
 
@@ -293,32 +306,33 @@ def op_change_type(df, params):
     lines = []
     for c in columns:
         s = df[c]
+        qc = _py(c)
         if target == "str":
             df[c] = _normalize_nulls(s.astype(str))
-            lines.append(f"df['{c}'] = df['{c}'].astype(str)")
+            lines.append(f"df[{qc}] = df[{qc}].astype(str)")
             lines.append(_null_code(c))
         elif target == "int":
             df[c] = pd.to_numeric(s, errors="coerce").astype("Int64")
             lines.append(
-                f"df['{c}'] = pd.to_numeric(df['{c}'], errors='coerce').astype('Int64')"
+                f"df[{qc}] = pd.to_numeric(df[{qc}], errors='coerce').astype('Int64')"
             )
         elif target == "float":
             # astype('float64') explícito: to_numeric deja intacto un int64
             # y el catálogo promete Decimal (FLOAT), no un paseo de IDs.
             df[c] = pd.to_numeric(s, errors="coerce").astype("float64")
             lines.append(
-                f"df['{c}'] = pd.to_numeric(df['{c}'], errors='coerce').astype('float64')"
+                f"df[{qc}] = pd.to_numeric(df[{qc}], errors='coerce').astype('float64')"
             )
         elif target == "datetime":
             df[c] = pd.to_datetime(s, errors="coerce")
-            lines.append(f"df['{c}'] = pd.to_datetime(df['{c}'], errors='coerce')")
+            lines.append(f"df[{qc}] = pd.to_datetime(df[{qc}], errors='coerce')")
         elif target == "bool":
             # Coerce a boolean nullable: los valores reconocidos → True/False
             # y el resto (incluidos los nulos) → <NA>. Nunca el `True`
             # implícito de astype(bool) sobre strings no vacíos.
             df[c] = s.astype(str).str.strip().str.lower().map(_BOOL_MAP).astype("boolean")
             lines.append(
-                f"df['{c}'] = df['{c}'].astype(str).str.strip().str.lower()"
+                f"df[{qc}] = df[{qc}].astype(str).str.strip().str.lower()"
                 f".map({repr(_BOOL_MAP)}).astype('boolean')"
             )
         else:  # category — en columnas de texto los marcadores de nulo
@@ -330,7 +344,7 @@ def op_change_type(df, params):
                 or pd.api.types.is_string_dtype(s.dtype)
             ):
                 lines.append(_null_code(c))
-            lines.append(f"df['{c}'] = df['{c}'].astype('category')")
+            lines.append(f"df[{qc}] = df[{qc}].astype('category')")
 
     return df, "\n".join(lines)
 
@@ -592,26 +606,29 @@ def op_filter(df, params):
     col = params.get("column")
     operator = params.get("operator", "==")
     value = params.get("value", "")
+    sval = str(value)
+    c, lit = _py(col), repr(sval)
+    nonnull = df[col].notna()
     code = ""
 
     if operator == "==":
-        df = df[df[col].astype(str) == str(value)]
-        code = f"df = df[df['{col}'].astype(str) == '{value}']"
+        df = df[nonnull & (df[col].astype(str) == sval)]
+        code = f"df = df[df[{c}].notna() & (df[{c}].astype(str) == {lit})]"
     elif operator == "!=":
-        df = df[df[col].astype(str) != str(value)]
-        code = f"df = df[df['{col}'].astype(str) != '{value}']"
+        df = df[nonnull & (df[col].astype(str) != sval)]
+        code = f"df = df[df[{c}].notna() & (df[{c}].astype(str) != {lit})]"
     elif operator == "contiene":
-        df = df[df[col].astype(str).str.contains(str(value), na=False)]
-        code = f"df = df[df['{col}'].astype(str).str.contains('{value}', na=False)]"
+        df = df[nonnull & df[col].astype(str).str.contains(sval, na=False)]
+        code = f"df = df[df[{c}].notna() & df[{c}].astype(str).str.contains({lit}, na=False)]"
     elif operator == "no contiene":
-        df = df[~df[col].astype(str).str.contains(str(value), na=False)]
-        code = f"df = df[~df['{col}'].astype(str).str.contains('{value}', na=False)]"
+        df = df[nonnull & ~df[col].astype(str).str.contains(sval, na=False)]
+        code = f"df = df[df[{c}].notna() & ~df[{c}].astype(str).str.contains({lit}, na=False)]"
     elif operator == ">":
         df = df[pd.to_numeric(df[col], errors='coerce') > float(value)]
-        code = f"df = df[pd.to_numeric(df['{col}'], errors='coerce') > {value}]"
+        code = f"df = df[pd.to_numeric(df[{c}], errors='coerce') > {value}]"
     elif operator == "<":
         df = df[pd.to_numeric(df[col], errors='coerce') < float(value)]
-        code = f"df = df[pd.to_numeric(df['{col}'], errors='coerce') < {value}]"
+        code = f"df = df[pd.to_numeric(df[{c}], errors='coerce') < {value}]"
 
     return df, code
 
@@ -621,12 +638,12 @@ def op_sort(df, params):
     ascending = params.get("ascending", True)
     try:
         df = df.sort_values(by=col, ascending=ascending)
-        code = f"df = df.sort_values(by='{col}', ascending={ascending})"
+        code = f"df = df.sort_values(by={_py(col)}, ascending={ascending})"
     except TypeError:
         # Columna con tipos mixtos (ej. columna "Valor" tras un unpivot):
         # se ordena por su representación textual para no romper el pipeline.
         df = df.sort_values(by=col, ascending=ascending, key=lambda s: s.astype(str))
-        code = (f"df = df.sort_values(by='{col}', ascending={ascending}, "
+        code = (f"df = df.sort_values(by={_py(col)}, ascending={ascending}, "
                 f"key=lambda s: s.astype(str))  # tipos mixtos -> orden textual")
     return df, code
 
@@ -639,7 +656,7 @@ def op_group_by(df, params):
     func = params.get("func", "sum")
     aggs = {column: func}
     df = df.groupby(by, dropna=False, as_index=False).agg(aggs)
-    code = f"df = df.groupby({by}, dropna=False).agg({aggs})  # {len(df)} grupo(s)"
+    code = f"df = df.groupby({by}, dropna=False, as_index=False).agg({aggs})  # {len(df)} grupo(s)"
     return df, code
 
 
@@ -672,12 +689,12 @@ def op_merge(df, params):
 
     if left_on == right_on:
         merged = df.merge(right, how=how, on=[left_on], suffixes=suffixes)
-        keys = f"on=['{left_on}']"
+        keys = f"on=[{_py(left_on)}]"
     else:
         merged = df.merge(
             right, how=how, left_on=[left_on], right_on=[right_on], suffixes=suffixes
         )
-        keys = f"left_on=['{left_on}'], right_on=['{right_on}']"
+        keys = f"left_on=[{_py(left_on)}], right_on=[{_py(right_on)}]"
 
     right_code = params.get("right_code")
     load_line = f"df_right = {right_code}\n" if right_code else ""
@@ -928,19 +945,17 @@ def op_sampling(df, params):
         raise ValueError("n debe ser al menos 1.")
 
     total = len(df)
-    if mode == "head":
+    if mode in ("head", "tail"):
         k = min(n, total)
-        df = df.head(n).reset_index(drop=True)
-        code = f"df = df.head({n})  # primeras {k} de {total} filas"
-    elif mode == "tail":
-        k = min(n, total)
-        df = df.tail(n).reset_index(drop=True)
-        code = f"df = df.tail({n})  # últimas {k} de {total} filas"
+        df = getattr(df, mode)(n).reset_index(drop=True)
+        etiqueta = "primeras" if mode == "head" else "últimas"
+        code = (f"df = df.{mode}({n}).reset_index(drop=True)"
+                f"  # {etiqueta} {k} de {total} filas")
     elif mode == "random":
         k = min(n, total)
         df = df.sample(n=k, random_state=_SAMPLING_SEED).reset_index(drop=True)
-        code = (f"df = df.sample(n={k}, random_state={_SAMPLING_SEED})"
-                f"  # {k} de {total} filas, seed fijo { _SAMPLING_SEED } para reproducibilidad")
+        code = (f"df = df.sample(n={k}, random_state={_SAMPLING_SEED}).reset_index(drop=True)"
+                f"  # {k} de {total} filas, seed fijo {_SAMPLING_SEED} para reproducibilidad")
     else:  # stratified
         by = params.get("by")
         if not by:

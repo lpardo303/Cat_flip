@@ -89,6 +89,7 @@ const modalDefs = {
   trim: {
     title: icon('eraser') + t(' Eliminar espacios extra'),
     body: () => '<label>' + t('Columnas:') + '</label>'+selectAllHtml('trim-check')+'<div class="col-check" id="trim-check">'+colOptions(true)+'</div>',
+    validate: (p) => (!p.columns || p.columns.length === 0) ? t('Marca al menos una columna.') : null,
     params: () => ({ columns: [...document.querySelectorAll('#trim-check input:checked')].map(i=>i.value) })
   },
   change_case: {

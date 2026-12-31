@@ -546,18 +546,18 @@ def read_table(file, sheet=None):
             )
             return (
                 df,
-                f"pd.read_csv('{file.filename}', sep={sep!r}, encoding={encoding!r})"
+                f"pd.read_csv({file.filename!r}, sep={sep!r}, encoding={encoding!r})"
                 + _NULLS_TAIL,
                 encoding,
             )
         df = normalize_read_nulls(pd.read_csv(io.StringIO(text), sep=sep))
-        return df, f"pd.read_csv('{file.filename}', sep={sep!r})" + _NULLS_TAIL, None
+        return df, f"pd.read_csv({file.filename!r}, sep={sep!r})" + _NULLS_TAIL, None
     if low.endswith(".parquet"):
         # Parquet trae los tipos puestos y no tiene hojas ni codificación: se
         # lee tal cual, con la misma normalización de vacíos que CSV/Excel
         # para que una celda de solo espacios no burle el resto del pipeline.
         df = normalize_read_nulls(pd.read_parquet(file))
-        return df, f"pd.read_parquet('{file.filename}')" + _NULLS_TAIL, None
+        return df, f"pd.read_parquet({file.filename!r})" + _NULLS_TAIL, None
     if low.endswith(".json"):
         content = file.read()
         file.seek(0)
@@ -576,7 +576,7 @@ def read_table(file, sheet=None):
         df, orient, lines = _read_json(text)
         args = f"orient={orient!r}" + (", lines=True" if lines else "")
         expr = (
-            f"pd.json_normalize(pd.read_json('{file.filename}', {args})"
+            f"pd.json_normalize(pd.read_json({file.filename!r}, {args})"
             ".to_dict(orient='records'))"
         )
         return normalize_read_nulls(df), expr + _NULLS_TAIL, None
@@ -590,7 +590,7 @@ def read_table(file, sheet=None):
             engine=engine,
         )
     )
-    expr = f"pd.read_excel('{file.filename}', sheet_name={repr(sheet)}"
+    expr = f"pd.read_excel({file.filename!r}, sheet_name={repr(sheet)}"
     # El motor usado va explícito en el código exportado: el default de
     # pandas no es el nuestro (`.xlsx` → openpyxl hoy, y cambiará; `.ods` →
     # odfpy; `.xlsb` → pyxlsb), así que sin esto el script leería con otro
@@ -1162,17 +1162,26 @@ _OP_LABELS = {
 }
 
 
+# Primer argumento (la ruta) de cualquier lector de pandas: cadena con
+# comillas simples o dobles, con escapes incluidos (p.ej. "O'Brien.csv").
+_LOAD_ARG_RE = re.compile(
+    r"\bpd\.(read_csv|read_excel|read_parquet|read_json)\(\s*"
+    r"(?:'(?:[^'\\]|\\.)*'|\"(?:[^\"\\]|\\.)*\")"
+)
+
+
 def _load_line_with_argv(load_line):
     """Reescribe la carga para leer de `entrada` (argv[1]) en vez del nombre grabado.
 
     Conserva el resto de argumentos detectados (sep, encoding, sheet_name):
     solo se sustituye el primer parámetro (la ruta) por la variable `entrada`
-    del guion, que es lo que hace el script portable entre máquinas.
+    del guion, que es lo que hace el script portable entre máquinas. Cubre
+    CSV, Excel, Parquet y JSON (incluido `pd.json_normalize(pd.read_json(...))`).
     """
-    return re.sub(
-        r"^(df = )pd\.(read_csv|read_excel)\(\s*(?:'[^']*'|\"[^\"]*\")",
-        r"\1pd.\2(entrada",
+    return _LOAD_ARG_RE.sub(
+        lambda m: f"pd.{m.group(1)}(entrada",
         load_line,
+        count=1,
     )
 
 

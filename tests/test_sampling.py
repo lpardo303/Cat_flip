@@ -159,6 +159,20 @@ def test_random_code_contains_seed(client):
     assert "random_state=42" in resp.get_json()["last_code"]
 
 
+@pytest.mark.parametrize("mode", ["head", "tail", "random"])
+def test_generated_code_resets_index(client, mode):
+    """El código exportado reinicia el índice igual que la app."""
+    upload(client)
+    resp = sample(client, {"mode": mode, "n": 2})
+    assert resp.status_code == 200, resp.get_json()
+    df = pd.read_csv(io.StringIO(BASE_CSV))
+    df.index = range(10, 10 + len(df))  # índice no trivial: sin reset se notaría
+    ns = {"df": df, "pd": pd}
+    exec(resp.get_json()["last_code"], ns)
+    assert list(ns["df"].index) == list(range(len(ns["df"])))
+    assert list(ns["df"]["Valor"]) == [int(v) for v in valores(resp)]
+
+
 # ── Receta (round-trip) ────────────────────────────────────────────────
 def test_sampling_survives_recipe_roundtrip(client):
     """Un paso sampling entra en la receta y se reproduce igual (seed fijo)."""
