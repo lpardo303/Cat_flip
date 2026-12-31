@@ -1,19 +1,25 @@
 # Checklist y orden de lanzamiento de Cat_flip
 
-Documento de trabajo interno. Nada de esto se ha publicado todavía.
+Documento de trabajo interno. La release `v1.6.3` ya está publicada; las
+publicaciones en canales (dev.to, AlternativeTo, Reddit, etc.) siguen pendientes.
 Los borradores están en inglés en esta misma carpeta (`docs/launch/`).
 Respuestas a objeciones: [objections.md](objections.md).
 
 ## Antes que nada: bloqueos conocidos
 
-- [ ] **Versión de lanzamiento:** corte `v1.6.3` preparado (`package.json`,
-      `CHANGELOG.md`, notas de release y enlaces de `README.md`/`README.es.md`
-      alineados). La última release pública sigue siendo `v1.6.2`. Falta crear
-      el tag `v1.6.3`, construir, firmar, verificar y publicar la release.
+- [x] **Versión de lanzamiento:** `v1.6.3` publicada. El tag `v1.6.3` existe,
+      el workflow de paquetes pasó en verde y la release pública está en
+      `https://github.com/lpardo303/Cat_flip/releases/tag/v1.6.3` con 17
+      archivos y notas. Los enlaces de `README.md`/`README.es.md` responden
+      con HTTP 200.
 - [ ] **Probar Flatpak** en un entorno limpio: instalar el bundle, abrir y
       aplicar una operación.
 - [ ] **Probar el `.exe` de Windows** en una máquina o VM limpia: doble clic,
       abrir la app en el navegador y aplicar una operación.
+- [ ] **Publicar la ficha en AlternativeTo:** subir el icono
+      `catflip-icon-512.png` y las 6 capturas de
+      `docs/launch/alternativeto-media/`, y enviar `docs/launch/alternativeto.md`
+      con las categorías y etiquetas sugeridas. Esta carpeta no se versiona.
 - [ ] **Material para Product Hunt:** icono 240×240, 3–4 capturas de galería
       actuales y primera respuesta del maker.
 - [ ] **Revisar fechas y enlaces** de todos los borradores antes de copiar:
@@ -35,9 +41,10 @@ y cada comunidad tiene sus reglas de autopromoción; leerlas justo antes.
 
 ## Fase 0 — Preparación (antes de publicar nada)
 
-- [ ] Release decidida y publicada; enlaces de descarga de los borradores
+- [x] Release `v1.6.3` publicada; enlaces de descarga de los borradores
       apuntan a ella.
 - [ ] Flatpak y `.exe` probados en limpio; si algo falla, se arregla antes.
+- [ ] Icono y capturas subidos a AlternativeTo; ficha enviada.
 - [ ] `README.md`, `README.es.md` y la imagen social revisados en GitHub
       (imagen social activa en Settings → Social preview).
 - [ ] `git status` limpio y `main` sin PR urgente pendiente.
@@ -53,7 +60,7 @@ y cada comunidad tiene sus reglas de autopromoción; leerlas justo antes.
 - [ ] Publicar `devto.md` con la imagen social como portada y las etiquetas
       `python, pandas, opensource, data`.
 - [ ] Enviar `alternativeto.md` en AlternativeTo con las categorías y etiquetas
-      sugeridas.
+      sugeridas y el material de `docs/launch/alternativeto-media/`.
 - [ ] Guardar los enlaces públicos en una lista para reutilizarlos en los
       borradores de Reddit y Show HN.
 
