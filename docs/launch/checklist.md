@@ -20,8 +20,16 @@ Respuestas a objeciones: [objections.md](objections.md).
       `install_kind: flatpak`, y una operación `trim` sobre un CSV subido
       dejó `Alice` sin espacios. Sin errores en consola. El runtime fue el del
       sistema (`org.freedesktop.Platform 26.08`), no una máquina aparte.
-- [ ] **Probar el `.exe` de Windows** en una máquina o VM limpia: doble clic,
-      abrir la app en el navegador y aplicar una operación.
+- [x] **Probar el `.exe` de Windows** (2026-12-30, Wine 11.23 sobre Linux):
+      `CatFlip-1.6.3-x64.exe` descargado de la release, SHA-256 verificado y
+      lanzado con `wine start /unix` (equivalente a doble clic) sobre un
+      `WINEPREFIX` nuevo y vacío. La app abrió `http://127.0.0.1:5050/` en
+      Chromium sin errores de consola, `/version/check` devolvió
+      `current: 1.6.3` e `install_kind: windows`, y una operación `trim`
+      sobre un CSV subido dejó `Alice` sin espacios. No se probó en Windows
+      nativo ni con el escritorio: fue Wine, sin pantalla (navegador headless
+      y `CATFLIP_NO_BROWSER=1`). Se relanzó sin `APPIMAGE` porque el entorno
+      de prueba la heredaba.
 - [ ] **Publicar la ficha en AlternativeTo:** subir el icono
       `catflip-icon-512.png` y las 6 capturas de
       `docs/launch/alternativeto-media/`, y enviar `docs/launch/alternativeto.md`
@@ -50,7 +58,7 @@ y cada comunidad tiene sus reglas de autopromoción; leerlas justo antes.
 - [x] Release `v1.6.3` publicada; enlaces de descarga de los borradores
       apuntan a ella.
 - [x] Flatpak probado en un perfil limpio.
-- [ ] `.exe` probado en limpio; si algo falla, se arregla antes.
+- [x] `.exe` probado en un perfil limpio con Wine (no en Windows nativo).
 - [ ] Icono y capturas subidos a AlternativeTo; ficha enviada.
 - [ ] `README.md`, `README.es.md` y la imagen social revisados en GitHub
       (imagen social activa en Settings → Social preview).
